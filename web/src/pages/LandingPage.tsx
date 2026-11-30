@@ -79,6 +79,8 @@ const SCREENS = [
   },
 ];
 
+const FEATURED_SCREENS = SCREENS.slice(0, 2);
+
 const JOURNEY = [
   {
     number: "01",
@@ -204,9 +206,9 @@ export function LandingPage() {
 
   const currentScreen = SCREENS[screenIndex];
   const nav = [
-    ["Calculadora", "#calculadora"],
-    ["Como funciona", "#como-funciona"],
     ["O aplicativo", "#produto"],
+    ["Como funciona", "#como-funciona"],
+    ["Calculadora", "#calculadora"],
     ["Loja online", "#loja-online"],
     ["Planos", "#planos"],
   ];
@@ -299,28 +301,49 @@ export function LandingPage() {
         <section id="inicio" className="mx-auto grid max-w-7xl scroll-mt-20 items-center gap-7 px-5 pb-4 pt-8 sm:px-8 sm:pb-6 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
           <div className="text-center lg:text-left">
             <h1 className="text-balance text-[clamp(1.875rem,4.15vw,52px)] font-extrabold leading-tight tracking-[-0.045em]">
-              Precificação para confeitarias
+              O app para precificar seus doces
             </h1>
             <p className="mx-auto mt-3 max-w-[42ch] text-pretty text-base leading-relaxed text-gray-600 sm:text-lg lg:mx-0 dark:text-gray-300">
-              Calcule o custo das receitas, defina preços e organize encomendas
-              em um só lugar.
+              Calcule o custo de cada receita, organize encomendas e acompanhe
+              suas vendas no Doce Preço.
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:mt-5 sm:gap-x-5 lg:justify-start">
               <a
                 href="#baixar"
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
               >
-                Começar gratuitamente <ArrowRight size={16} aria-hidden="true" />
+                Baixar o app <ArrowRight size={16} aria-hidden="true" />
               </a>
               <a
                 href="#produto"
                 className="inline-flex min-h-11 items-center rounded px-1 text-sm font-semibold text-gray-800 underline-offset-4 transition-colors hover:text-primary-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-100 dark:hover:text-primary-300"
               >
-                Ver o aplicativo
+                Ver telas do app
               </a>
             </div>
           </div>
-          <PriceCalculator />
+          <div className="mx-auto flex w-full max-w-[29rem] items-start justify-center gap-4 px-1 sm:gap-7 lg:mr-0">
+            {FEATURED_SCREENS.map((screen, index) => (
+              <figure
+                key={screen.title}
+                className={`min-w-0 max-w-[150px] flex-1 ${index === 1 ? "mt-4 sm:mt-6" : ""}`}
+              >
+                <div className="relative rounded-[1.4rem] border border-gray-700 bg-gray-950 p-1 shadow-[0_12px_24px_-12px_rgba(17,24,39,0.55)] before:absolute before:-left-0.5 before:top-14 before:h-7 before:w-0.5 before:rounded-l before:bg-gray-700 after:absolute after:-right-0.5 after:top-20 after:h-9 after:w-0.5 after:rounded-r after:bg-gray-700 dark:border-gray-600">
+                  <img
+                    src={screen.image}
+                    alt={`Tela de ${screen.title.toLocaleLowerCase("pt-BR")} do aplicativo Doce Preço`}
+                    width={738}
+                    height={1600}
+                    fetchPriority={index === 0 ? "high" : undefined}
+                    className="block h-auto max-h-[304px] w-full rounded-[1.1rem] bg-white object-contain"
+                  />
+                </div>
+                <figcaption className="mt-3 text-center text-sm font-medium text-gray-600 dark:text-gray-300">
+                  {screen.title}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         </section>
         <section
           aria-label="Benefícios do Doce Preço"
@@ -485,6 +508,9 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+        <div className="mx-auto max-w-2xl px-5 pt-12 sm:px-8 sm:pt-16">
+          <PriceCalculator />
+        </div>
         <section className="px-5 py-24 sm:px-8 sm:py-32">
           <div className="mx-auto grid max-w-7xl gap-5 md:grid-cols-2">
             <div className="rounded-[2rem] border border-gray-200 bg-white p-8 dark:border-gray-800 dark:bg-gray-900 sm:p-12">
