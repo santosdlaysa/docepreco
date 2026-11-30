@@ -1,5 +1,5 @@
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
-const USER_AGENT = 'DocePreco/1.0 (https://docepreco.site)';
+const USER_AGENT = 'DocePreco/1.0 (https://www.doceprecoapp.com.br)';
 
 export interface GeoCoordinates {
   latitude: number;

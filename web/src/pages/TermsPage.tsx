@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import brandLogo from '../assets/docepreco-logo.png';
@@ -258,14 +257,6 @@ const SECTIONS: Section[] = [
 const slug = (i: number) => `secao-${i + 1}`;
 
 export function TermsPage() {
-  useEffect(() => {
-    const previous = document.title;
-    document.title = 'Termos de Serviço — DocePreço';
-    return () => {
-      document.title = previous;
-    };
-  }, []);
-
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90">

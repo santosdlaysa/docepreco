@@ -1,0 +1,80 @@
+{
+  "siteUrl": "https://www.doceprecoapp.com.br",
+  "siteName": "DocePreço",
+  "defaultImage": "/app-preview.png",
+  "defaultImageAlt": "Telas do app DocePreço para precificação de doces",
+  "pages": [
+    {
+      "path": "/",
+      "title": "DocePreço — App de precificação de doces e gestão para confeitarias",
+      "description": "Calcule o custo real das suas receitas, defina preços justos e organize vendas, estoque e finanças da sua confeitaria. Baixe grátis para Android e iPhone.",
+      "heading": "Mais clareza no preço. Mais lucro em cada doce.",
+      "summary": "Do custo da receita à venda final, organize sua confeitaria e tome decisões com números que fazem sentido.",
+      "indexable": true,
+      "sitemap": true,
+      "priority": "1.0",
+      "changefreq": "weekly",
+      "structuredData": true
+    },
+    {
+      "path": "/assinar",
+      "title": "Assinar o DocePreço — Planos Premium e Master",
+      "description": "Conheça os planos Premium e Master do DocePreço e desbloqueie receitas ilimitadas, relatórios, loja online, estoque e gestão financeira.",
+      "heading": "Desbloqueie o DocePreço",
+      "summary": "Abra o DocePreço para conhecer os planos e assinar pelo aplicativo.",
+      "indexable": true,
+      "sitemap": true,
+      "priority": "0.8",
+      "changefreq": "monthly"
+    },
+    {
+      "path": "/download",
+      "title": "Baixar o DocePreço — Android e iPhone",
+      "description": "Baixe o DocePreço na Google Play ou na App Store e comece a precificar seus doces e bolos com o custo real de cada receita.",
+      "heading": "Baixe o DocePreço",
+      "summary": "Baixe o app e comece a lucrar com seus doces.",
+      "indexable": true,
+      "sitemap": true,
+      "priority": "0.8",
+      "changefreq": "monthly"
+    },
+    {
+      "path": "/lojas",
+      "title": "DocePedidos — Peça doces e bolos de confeitarias parceiras",
+      "description": "Encontre confeitarias que usam o DocePreço, veja cardápios e faça pedidos de doces e bolos online.",
+      "heading": "DocePedidos",
+      "summary": "Peça doces e bolos das confeitarias parceiras do DocePreço.",
+      "indexable": true,
+      "sitemap": true,
+      "priority": "0.6",
+      "changefreq": "daily"
+    },
+    {
+      "path": "/termos",
+      "title": "Termos de Serviço — DocePreço",
+      "description": "Leia os Termos de Serviço do DocePreço, aplicativo de precificação e gestão para confeitarias.",
+      "heading": "Termos de Serviço",
+      "summary": "Termos de Serviço do DocePreço.",
+      "indexable": true,
+      "sitemap": true,
+      "priority": "0.3",
+      "changefreq": "yearly"
+    },
+    {
+      "path": "/explorar",
+      "title": "Explorar confeitarias — DocePedidos",
+      "description": "Explore confeitarias parceiras do DocePreço e encontre doces e bolos perto de você.",
+      "indexable": true,
+      "sitemap": false
+    },
+    { "path": "/app", "title": "Área do confeiteiro — DocePreço", "description": "Acesse sua conta do DocePreço.", "indexable": false, "prefix": true },
+    { "path": "/admin", "title": "Painel — DocePreço", "description": "Painel administrativo.", "indexable": false, "prefix": true },
+    { "path": "/meus-pedidos", "title": "Meus pedidos — DocePedidos", "description": "Acompanhe seus pedidos.", "indexable": false },
+    { "path": "/perfil", "title": "Meu perfil — DocePedidos", "description": "Seus dados de cliente.", "indexable": false }
+  ],
+  "fallback": {
+    "title": "DocePreço — Precificação de doces",
+    "description": "DocePreço — calcule o custo real das suas receitas, defina preços justos e pare de vender no prejuízo. App de precificação para confeiteiros.",
+    "indexable": true
+  }
+}

@@ -36,7 +36,7 @@ const PLAN_NAMES: Record<string, Record<string, string>> = {
 
 // Origens da web do confeiteiro para onde o checkout pode voltar. Sem isso o
 // Stripe volta para a página do backend feita para o app ("volte ao app").
-const WEB_RETURN_ORIGINS = (process.env.WEB_APP_ORIGINS ?? 'https://docepreco.site,https://www.docepreco.site')
+const WEB_RETURN_ORIGINS = (process.env.WEB_APP_ORIGINS ?? 'https://www.doceprecoapp.com.br,https://doceprecoapp.com.br,https://docepreco.site,https://www.docepreco.site')
   .split(',')
   .map(o => o.trim())
   .filter(Boolean);

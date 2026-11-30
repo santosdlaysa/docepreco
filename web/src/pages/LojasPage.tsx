@@ -57,12 +57,7 @@ export function LojasPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
 
-  // Título da aba na vitrine pública
-  useEffect(() => {
-    const prev = document.title;
-    document.title = 'DocePedidos - Peça doces das melhores lojas';
-    return () => { document.title = prev; };
-  }, []);
+  // Título, descrição e canônico da vitrine vêm do SeoManager (src/seo).
 
   // Debounce da busca
   useEffect(() => {

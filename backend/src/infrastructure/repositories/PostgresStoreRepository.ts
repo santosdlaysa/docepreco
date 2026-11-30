@@ -87,7 +87,7 @@ export interface StoreAddon {
   updatedAt: string;
 }
 
-const BASE_URL = process.env.STORE_BASE_URL || 'https://docepreco.site/loja';
+const BASE_URL = process.env.STORE_BASE_URL || 'https://www.doceprecoapp.com.br/loja';
 
 function slugify(text: string): string {
   return text

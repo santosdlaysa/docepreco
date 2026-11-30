@@ -7,9 +7,17 @@
     {
       "source": "/sw.js",
       "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+    },
+    {
+      "source": "/(admin|app)(/.*)?",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     }
   ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/assinar", "destination": "/assinar.html" },
+    { "source": "/download", "destination": "/download.html" },
+    { "source": "/lojas", "destination": "/lojas.html" },
+    { "source": "/termos", "destination": "/termos.html" },
+    { "source": "/(.*)", "destination": "/app-shell.html" }
   ]
 }

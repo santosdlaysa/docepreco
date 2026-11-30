@@ -9,7 +9,7 @@ export async function sendReturnAccessEmail(email: string, companyName: string, 
   const explanation = deleted
     ? 'Sua conta anterior foi excluída e os dados antigos não podem ser recuperados. Você pode criar uma nova conta com este e-mail.'
     : 'Sua conta está disponível novamente. Entre com seu e-mail e senha. Se não lembrar a senha, use a opção “Esqueci minha senha” na tela de acesso.';
-  const link = deleted ? 'https://docepreco.site/app?register=1' : 'https://docepreco.site/app';
+  const link = deleted ? 'https://www.doceprecoapp.com.br/app?register=1' : 'https://www.doceprecoapp.com.br/app';
   const { error } = await resend.emails.send({
     from: 'Precifica Doces <noreply@docepreco.site>',
     to: email,
@@ -73,7 +73,7 @@ export async function sendPasswordResetCode(email: string, code: string): Promis
         <!-- Footer -->
         <tr><td style="background:#FFF8F0;padding:20px 40px;text-align:center;border-top:1px solid #F0D5DC;">
           <p style="margin:0;font-size:12px;color:#B5A090;">
-            &copy; ${new Date().getFullYear()} Precifica Doces &bull; docepreco.site
+            &copy; ${new Date().getFullYear()} Precifica Doces &bull; doceprecoapp.com.br
           </p>
         </td></tr>
 
@@ -168,7 +168,7 @@ export async function sendUpdateEmail(email: string, companyName: string, conten
         <!-- Footer -->
         <tr><td style="background:#FFF8F0;padding:20px 40px;text-align:center;border-top:1px solid #F0D5DC;">
           <p style="margin:0;font-size:12px;color:#B5A090;">
-            &copy; ${new Date().getFullYear()} Precifica Doces &bull; docepreco.site
+            &copy; ${new Date().getFullYear()} Precifica Doces &bull; doceprecoapp.com.br
           </p>
         </td></tr>
 
@@ -262,7 +262,7 @@ export async function sendWinbackEmail(email: string, companyName: string, offer
         <!-- Footer -->
         <tr><td style="background:#FFF8F0;padding:20px 40px;text-align:center;border-top:1px solid #F0D5DC;">
           <p style="margin:0;font-size:12px;color:#B5A090;">
-            &copy; ${new Date().getFullYear()} Precifica Doces &bull; docepreco.site
+            &copy; ${new Date().getFullYear()} Precifica Doces &bull; doceprecoapp.com.br
           </p>
         </td></tr>
 

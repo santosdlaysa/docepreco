@@ -7,8 +7,9 @@
     "test:notification-drafts": "node scripts/test-notification-drafts.cjs",
     "test:activation": "node scripts/test-activation.cjs",
     "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview"
+    "build": "tsc && vite build && node scripts/seo-prerender.mjs",
+    "preview": "vite preview",
+    "test:seo": "node scripts/test-seo.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",

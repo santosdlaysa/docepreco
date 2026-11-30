@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /app$
+Disallow: /app/
+Disallow: /meus-pedidos
+Disallow: /perfil
 
 Sitemap: https://www.doceprecoapp.com.br/sitemap.xml

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { fmt, initials, STATUS_LABEL } from '../utils/format';
 import { getCustomerProfile, saveCustomerProfile } from '../utils/customerProfile';
+import { applySeo } from '../seo/Seo';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
 
@@ -412,12 +413,18 @@ export function LojaPage() {
   const serviceFeeCents = form.paymentMethod === 'mercadopago' ? store?.onlinePayment?.feeCents ?? 0 : 0;
   const totalPrice = subtotal + appliedFee + serviceFeeCents / 100;
 
-  // Título da aba com o nome da loja
+  // Título, descrição, canônico e Open Graph com os dados da loja
   useEffect(() => {
-    const prev = document.title;
-    document.title = store?.storeName ? `${store.storeName} · DocePedidos` : 'DocePedidos';
-    return () => { document.title = prev; };
-  }, [store?.storeName]);
+    if (!slug || !store?.storeName) return;
+    applySeo({
+      title: `${store.storeName} · Cardápio online | DocePedidos`,
+      description:
+        store.description?.trim().slice(0, 160) ||
+        `Veja o cardápio de ${store.storeName} e faça seu pedido de doces e bolos online pelo DocePedidos.`,
+      path: `/loja/${slug}`,
+      image: store.logoUrl ?? undefined,
+    });
+  }, [slug, store?.storeName, store?.description, store?.logoUrl]);
 
   useEffect(() => {
     if (totalItems > 0 && prevTotal.current === 0) setCartVisible(true);
