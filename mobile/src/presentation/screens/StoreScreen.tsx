@@ -439,6 +439,29 @@ export const StoreScreen: React.FC = () => {
 
   const activeCount = products.filter(p => p.available).length;
 
+  const storeStatus = !settings?.active
+    ? { label: 'Desativada', bg: 'rgba(255,255,255,0.92)', color: INK2, dot: INK3 }
+    : settings?.useBusinessHours && settings?.isOpenNow === false
+      ? { label: 'Fechada agora', bg: colors.amberBg, color: colors.amberDark, dot: colors.amber }
+      : { label: 'Online', bg: colors.greenBg, color: colors.greenDark, dot: GREEN };
+
+  // Desativar tira a loja do ar para todos os clientes — pede confirmação.
+  const requestToggleStore = (value: boolean) => {
+    if (togglingActive) return;
+    if (value) {
+      toggleStoreActive(true);
+      return;
+    }
+    Alert.alert(
+      'Desativar a loja?',
+      'Seus clientes não vão conseguir ver o cardápio nem fazer pedidos até você ativar de novo.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Desativar', style: 'destructive', onPress: () => toggleStoreActive(false) },
+      ],
+    );
+  };
+
   return (
     <SafeAreaView style={st.safe}>
       {/* ── Header ── */}
@@ -469,81 +492,159 @@ export const StoreScreen: React.FC = () => {
         }
       >
 
-        {/* ── Status card ── */}
-        <LinearGradient
-          colors={settings?.active ? [colors.pinkBg, '#FFD0E4'] : ['#FFF6FA', '#FFEDF4']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={st.statusCard}
-        >
-          <View style={st.statusRow}>
-            <View style={st.statusIconBox}>
-              <Ionicons name="storefront-outline" size={26} color={PINK} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={st.statusName} numberOfLines={1}>
-                {settings?.storeName || 'Minha Loja'}
-              </Text>
-              <Text style={st.statusSub}>
-                {settings?.active
-                  ? `${activeCount} produto${activeCount !== 1 ? 's' : ''} disponível${activeCount !== 1 ? 'is' : ''}`
-                  : 'Loja desativada'}
-              </Text>
-            </View>
-            {togglingActive ? (
-              <ActivityIndicator size="small" color={PINK} />
+        {/* ── Hero da loja: capa, logo, status, ativar/desativar e link ── */}
+        <View style={st.hero}>
+          {/* Capa */}
+          <View style={st.heroCover}>
+            {settings?.coverImageUrl ? (
+              <Image source={{ uri: settings.coverImageUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
             ) : (
-              <Switch
-                value={settings?.active ?? false}
-                onValueChange={toggleStoreActive}
-              />
+              <LinearGradient
+                colors={[PINK_LIGHT, PINK]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              >
+                <Ionicons name="storefront" size={96} color="rgba(255,255,255,0.14)" style={st.heroCoverIcon} />
+              </LinearGradient>
+            )}
+            <LinearGradient
+              colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.35)']}
+              style={StyleSheet.absoluteFill}
+            />
+            <View style={[st.heroStatusPill, { backgroundColor: storeStatus.bg }]}>
+              <View style={[st.heroStatusDot, { backgroundColor: storeStatus.dot }]} />
+              <Text style={[st.heroStatusText, { color: storeStatus.color }]}>{storeStatus.label}</Text>
+            </View>
+            {settings?.active && settings?.storeLink ? (
+              <TouchableOpacity
+                style={st.heroViewBtn}
+                onPress={() => Linking.openURL(settings.storeLink)}
+                activeOpacity={0.8}
+                accessibilityLabel="Ver loja como cliente"
+              >
+                <Ionicons name="eye-outline" size={14} color={INK} />
+                <Text style={st.heroViewBtnText}>Ver loja</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {/* Identidade */}
+          <View style={st.heroBody}>
+            <View style={st.heroLogo}>
+              {settings?.logoUrl ? (
+                <Image source={{ uri: settings.logoUrl }} style={st.heroLogoImg} />
+              ) : (
+                <Ionicons name="storefront-outline" size={28} color={PINK} />
+              )}
+            </View>
+            <Text style={st.heroName} numberOfLines={1}>
+              {settings?.storeName || 'Minha Loja'}
+            </Text>
+            {settings?.category || settings?.city ? (
+              <Text style={st.heroMeta} numberOfLines={1}>
+                {[settings?.category, settings?.city].filter(Boolean).join(' · ')}
+              </Text>
+            ) : null}
+
+            {/* Números rápidos */}
+            <View style={st.heroStats}>
+              <View style={st.heroStat}>
+                <Text style={st.heroStatValue}>{activeCount}</Text>
+                <Text style={st.heroStatLabel}>{activeCount === 1 ? 'produto à venda' : 'produtos à venda'}</Text>
+              </View>
+              <View style={st.heroStatDivider} />
+              <View style={st.heroStat}>
+                <Text style={st.heroStatValue}>{products.length - activeCount}</Text>
+                <Text style={st.heroStatLabel}>{products.length - activeCount === 1 ? 'oculto' : 'ocultos'}</Text>
+              </View>
+              <View style={st.heroStatDivider} />
+              <View style={st.heroStat}>
+                <Text style={st.heroStatValue}>{addons.filter(a => a.available).length}</Text>
+                <Text style={st.heroStatLabel}>adicionais</Text>
+              </View>
+            </View>
+
+            {/* Ativar / desativar */}
+            <TouchableOpacity
+              style={[st.powerRow, settings?.active ? st.powerRowOn : st.powerRowOff]}
+              onPress={() => requestToggleStore(!settings?.active)}
+              disabled={togglingActive}
+              activeOpacity={0.85}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: !!settings?.active, busy: togglingActive }}
+              accessibilityLabel="Loja online"
+            >
+              <View style={[st.powerIcon, { backgroundColor: settings?.active ? colors.greenBg : '#F3EEF1' }]}>
+                <Ionicons
+                  name={settings?.active ? 'radio-outline' : 'power-outline'}
+                  size={20}
+                  color={settings?.active ? colors.greenDark : INK2}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={st.powerTitle}>
+                  {settings?.active ? 'Loja no ar' : 'Loja desativada'}
+                </Text>
+                <Text style={st.powerDesc}>
+                  {settings?.active
+                    ? 'Clientes podem ver o cardápio e fazer pedidos.'
+                    : 'Ative para receber pedidos pelo seu link.'}
+                </Text>
+              </View>
+              {togglingActive ? (
+                <ActivityIndicator size="small" color={PINK} style={{ width: 51 }} />
+              ) : (
+                <Switch
+                  value={settings?.active ?? false}
+                  onValueChange={requestToggleStore}
+                  trackColor={{ false: '#E3DCE0', true: GREEN }}
+                  thumbColor="#fff"
+                  ios_backgroundColor="#E3DCE0"
+                />
+              )}
+            </TouchableOpacity>
+
+            {settings?.active && settings?.useBusinessHours && settings?.isOpenNow === false && (
+              <View style={st.heroNotice}>
+                <Ionicons name="moon-outline" size={15} color={colors.amberDark} />
+                <Text style={st.heroNoticeText}>
+                  Fechada agora, fora do horário cadastrado. Os clientes veem a loja, mas não conseguem pedir.
+                </Text>
+              </View>
+            )}
+
+            {/* Link */}
+            {settings?.storeLink ? (
+              <>
+                <TouchableOpacity style={st.heroLink} onPress={handleCopyLink} activeOpacity={0.7}>
+                  <Ionicons name="link-outline" size={16} color={PINK} />
+                  <Text style={st.heroLinkText} numberOfLines={1}>
+                    {settings.storeLink.replace(/^https?:\/\//, '')}
+                  </Text>
+                  <Ionicons name="copy-outline" size={16} color={INK3} />
+                </TouchableOpacity>
+                <View style={st.linkBtns}>
+                  <TouchableOpacity style={st.linkBtn} onPress={handleCopyLink} activeOpacity={0.7}>
+                    <Ionicons name="copy-outline" size={16} color={PINK} />
+                    <Text style={[st.linkBtnText, { color: PINK }]}>Copiar link</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[st.linkBtn, { backgroundColor: PINK }]} onPress={handleShare} activeOpacity={0.8}>
+                    <Ionicons name="share-social-outline" size={16} color="#fff" />
+                    <Text style={[st.linkBtnText, { color: '#fff' }]}>Divulgar</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            ) : (
+              <View style={st.heroNotice}>
+                <Ionicons name="hourglass-outline" size={15} color={INK3} />
+                <Text style={[st.heroNoticeText, { color: INK2 }]}>
+                  O link da sua loja será gerado pelo servidor.
+                </Text>
+              </View>
             )}
           </View>
-          {settings?.active && settings?.isOpenNow !== false && (
-            <TouchableOpacity
-              style={st.statusBadge}
-              onPress={() => navigation.navigate('Orders', { initialFilter: 'online' })}
-              activeOpacity={0.7}
-            >
-              <View style={st.statusDot} />
-              <Text style={st.statusBadgeText}>Loja online e recebendo pedidos</Text>
-              <Ionicons name="chevron-forward" size={14} color={PINK} />
-            </TouchableOpacity>
-          )}
-          {settings?.active && settings?.useBusinessHours && settings?.isOpenNow === false && (
-            <View style={[st.statusBadge, { backgroundColor: 'rgba(0,0,0,0.06)' }]}>
-              <Ionicons name="moon-outline" size={14} color={INK2} />
-              <Text style={[st.statusBadgeText, { color: INK2 }]}>Fechada agora, fora do horário cadastrado</Text>
-            </View>
-          )}
-        </LinearGradient>
-
-        {/* ── Link card ── */}
-        {settings?.storeLink ? (
-          <View style={st.linkCard}>
-            <View style={st.linkRow}>
-              <Ionicons name="link-outline" size={18} color={INK2} />
-              <Text style={st.linkText} numberOfLines={1}>{settings.storeLink}</Text>
-            </View>
-            <View style={st.linkBtns}>
-              <TouchableOpacity style={st.linkBtn} onPress={handleCopyLink} activeOpacity={0.7}>
-                <Ionicons name="copy-outline" size={16} color={PINK} />
-                <Text style={[st.linkBtnText, { color: PINK }]}>Copiar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[st.linkBtn, { backgroundColor: PINK }]} onPress={handleShare} activeOpacity={0.8}>
-                <Ionicons name="share-outline" size={16} color="#fff" />
-                <Text style={[st.linkBtnText, { color: '#fff' }]}>Compartilhar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        ) : (
-          <View style={[st.linkCard, { alignItems: 'center', paddingVertical: 18 }]}>
-            <Ionicons name="hourglass-outline" size={22} color={INK3} />
-            <Text style={{ fontSize: 13, color: INK2, marginTop: 6, textAlign: 'center' }}>
-              O link da sua loja será gerado pelo servidor.
-            </Text>
-          </View>
-        )}
+        </View>
 
         {/* ── Menu de abas ── */}
         <View style={st.tabs}>
@@ -1182,30 +1283,63 @@ const st = StyleSheet.create({
   },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: INK, textAlign: 'center' },
 
-  statusCard: { borderRadius: 18, padding: 16, marginBottom: 12, ...SHADOW },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  statusIconBox: {
-    width: 48, height: 48, borderRadius: 14,
+  // Hero da loja
+  hero: {
+    backgroundColor: '#fff', borderRadius: 22, marginBottom: 20,
+    overflow: 'hidden', ...SHADOW,
+  },
+  heroCover: { height: 120, backgroundColor: PINK, justifyContent: 'space-between', flexDirection: 'row', padding: 12 },
+  heroCoverIcon: { position: 'absolute', right: -10, bottom: -18 },
+  heroStatusPill: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20,
+  },
+  heroStatusDot: { width: 8, height: 8, borderRadius: 4 },
+  heroStatusText: { fontSize: 12, fontWeight: '800' },
+  heroViewBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start',
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+  },
+  heroViewBtnText: { fontSize: 12, fontWeight: '700', color: INK },
+  heroBody: { paddingHorizontal: 16, paddingBottom: 16, alignItems: 'center', gap: 12 },
+  heroLogo: {
+    width: 72, height: 72, borderRadius: 22, marginTop: -36,
     backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center',
-    ...SHADOW,
+    borderWidth: 3, borderColor: '#fff', overflow: 'hidden', ...SHADOW,
   },
-  statusName: { fontSize: 16, fontWeight: '700', color: INK },
-  statusSub: { fontSize: 12.5, color: INK2, fontWeight: '500', marginTop: 2 },
-  statusBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 7,
-    marginTop: 12, paddingTop: 12,
-    borderTopWidth: 1, borderTopColor: 'rgba(234,75,146,0.15)',
+  heroLogoImg: { width: '100%', height: '100%' },
+  heroName: { fontSize: 19, fontWeight: '800', color: INK, marginTop: -4, textAlign: 'center' },
+  heroMeta: { fontSize: 12.5, color: INK3, fontWeight: '600', marginTop: -8, textAlign: 'center' },
+  heroStats: {
+    flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch',
+    backgroundColor: CREAM, borderRadius: 14, paddingVertical: 10,
   },
-  statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: GREEN },
-  statusBadgeText: { fontSize: 12, fontWeight: '600', color: PINK },
-
-  linkCard: {
-    backgroundColor: '#fff', borderRadius: 16, padding: 14,
-    marginBottom: 20, ...SHADOW, gap: 12,
+  heroStat: { flex: 1, alignItems: 'center' },
+  heroStatValue: { fontSize: 17, fontWeight: '800', color: INK },
+  heroStatLabel: { fontSize: 11, fontWeight: '600', color: INK2, marginTop: 1 },
+  heroStatDivider: { width: 1, height: 26, backgroundColor: 'rgba(0,0,0,0.08)' },
+  powerRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch',
+    padding: 12, borderRadius: 16, borderWidth: 1.5,
   },
-  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  linkText: { flex: 1, fontSize: 13, color: INK2, fontWeight: '500' },
-  linkBtns: { flexDirection: 'row', gap: 8 },
+  powerRowOn: { borderColor: colors.greenBg, backgroundColor: '#F4FCF7' },
+  powerRowOff: { borderColor: '#EDE6EA', backgroundColor: '#FAF8F9' },
+  powerIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  powerTitle: { fontSize: 15, fontWeight: '800', color: INK },
+  powerDesc: { fontSize: 12, fontWeight: '500', color: INK2, marginTop: 2, lineHeight: 16 },
+  heroNotice: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: 8, alignSelf: 'stretch',
+    backgroundColor: colors.amberBg, borderRadius: 12, padding: 10,
+  },
+  heroNoticeText: { flex: 1, fontSize: 12, fontWeight: '600', color: colors.amberDark, lineHeight: 16 },
+  heroLink: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch',
+    backgroundColor: '#FAF8F9', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10,
+    borderWidth: 1, borderColor: '#F0E8EC', borderStyle: 'dashed',
+  },
+  heroLinkText: { flex: 1, fontSize: 13, color: INK2, fontWeight: '600' },
+  linkBtns: { flexDirection: 'row', gap: 8, alignSelf: 'stretch' },
   linkBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 6, paddingVertical: 10, borderRadius: 12,
