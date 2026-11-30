@@ -111,11 +111,12 @@ app.use(express.json({ limit: '5mb' }));
 // podem conter conteúdo e telefone do cliente, que não devem ser gravados em claro.
 app.use('/api', metaWebhookRoutes);
 
-// Campos que nunca podem ir para request_logs em claro (senhas, tokens, segredos).
+// Campos sensíveis que nunca podem ir para request_logs em claro.
 // Comparação por nome de chave, sem case, em qualquer nível do JSON.
 const SENSITIVE_LOG_KEYS = new Set([
   'password', 'newpassword', 'currentpassword', 'oldpassword', 'confirmpassword',
   'token', 'accesstoken', 'refreshtoken', 'resetcode', 'code', 'secret', 'authorization',
+  'idtoken', 'pendingtoken', 'phone',
 ]);
 
 function redactSensitive(value: unknown): unknown {

@@ -39,7 +39,7 @@ const normalizeUser = (raw: any): AuthUser => ({
 });
 
 export interface SocialSession { user: AuthUser; isNew: boolean; linkRequired?: false }
-export type SocialLoginResult = SocialSession | { linkRequired: true; pendingToken: string };
+export type SocialLoginResult = SocialSession | { linkRequired: true; pendingToken: string; canLinkExisting: boolean };
 
 const saveSocialSession = async (data: any): Promise<SocialSession> => {
   const normalized = normalizeUser(data.user);
@@ -50,7 +50,7 @@ const saveSocialSession = async (data: any): Promise<SocialSession> => {
 };
 
 export const authApi = {
-  register: async (companyName: string, email: string, password: string, phone?: string, referralCode?: string, instagramHandle?: string): Promise<AuthUser> => {
+  register: async (companyName: string, email: string, password: string, phone: string, referralCode?: string, instagramHandle?: string): Promise<AuthUser> => {
     const platform = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : undefined;
     const response = await apiClient.post('/auth/register', { companyName, email, password, phone, referralCode, platform, instagramHandle });
     const { user, token } = response.data.data;
@@ -89,9 +89,14 @@ export const authApi = {
       platform,
       // Email oculto da Apple: o servidor pergunta antes de criar outra conta.
       allowLinking: true,
+      supportsSignupPhone: true,
     });
     if (response.data.data.linkRequired) {
-      return { linkRequired: true, pendingToken: response.data.data.pendingToken };
+      return {
+        linkRequired: true,
+        pendingToken: response.data.data.pendingToken,
+        canLinkExisting: response.data.data.canLinkExisting !== false,
+      };
     }
     return saveSocialSession(response.data.data);
   },
@@ -99,9 +104,9 @@ export const authApi = {
   /** Conclui o cadastro social pendente: vincula a uma conta existente (email+senha) ou cria uma nova. */
   completeSocialSignup: async (
     pendingToken: string,
-    credentials?: { email: string; password: string },
+    details: { email: string; password: string } | { phone: string },
   ): Promise<SocialSession> => {
-    const response = await apiClient.post('/auth/social/complete', { pendingToken, ...credentials });
+    const response = await apiClient.post('/auth/social/complete', { pendingToken, ...details });
     return saveSocialSession(response.data.data);
   },
 

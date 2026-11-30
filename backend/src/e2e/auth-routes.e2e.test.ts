@@ -112,8 +112,9 @@ describe('Todas as rotas de autenticação', () => {
     userRepo.create.mockResolvedValue(user);
     userRepo.countAll.mockResolvedValue({ total: 1, premium: 0, today: 1 });
     expect((await request(createApp()).post('/auth/register').send({
-      companyName: 'Doces', email: 'doces@example.com', password: 'senha123', phone: '92999999999',
+      companyName: 'Doces', email: 'doces@example.com', password: 'senha123', phone: '+55 (92) 99999-9999',
     })).status).toBe(201);
+    expect(userRepo.create).toHaveBeenCalledWith(expect.objectContaining({ phone: '5592999999999' }));
 
     userRepo.findByEmail.mockResolvedValueOnce(user);
     userRepo.verifyPassword.mockResolvedValue(true);
@@ -121,6 +122,18 @@ describe('Todas as rotas de autenticação', () => {
       email: 'doces@example.com', password: 'senha123',
     })).status).toBe(200);
   });
+
+  it.each([undefined, null, '', '   ', '123', 'telefone 92999999999', 92999999999])(
+    'rejeita cadastro por email com telefone ausente ou inválido: %s',
+    async (phone) => {
+      const response = await request(createApp()).post('/auth/register')
+        .set('X-Forwarded-For', '10.9.1.1')
+        .send({ companyName: 'Doces', email: user.email, password: 'senha123', phone });
+      expect(response.status).toBe(400);
+      expect(response.body.error).toMatch(/telefone|celular/i);
+      expect(userRepo.create).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([undefined, null, '', '   ', '@doces.da_maria', ' doces.da_maria '])(
     'aceita Instagram opcional no cadastro: %s',
@@ -168,6 +181,42 @@ describe('Todas as rotas de autenticação', () => {
     expect(response.body.data.user.passwordHash).toBeUndefined();
   });
 
+  it.each(['google', 'apple'])('pede telefone antes de criar conta com %s', async (provider) => {
+    mockVerifySocialToken.mockResolvedValue({
+      provider, subject: 'new-social-user', email: user.email, displayName: null,
+    });
+    socialRepo.findOrCreateUser.mockResolvedValue({ userId: null, isNew: false });
+    socialRepo.consumeAppleNonce.mockResolvedValue(true);
+
+    const response = await request(createApp()).post('/auth/social')
+      .set('X-Forwarded-For', '10.9.1.2')
+      .send({ provider, idToken: 'id-token-social-com-tamanho-valido', nonce: 'n', supportsSignupPhone: true });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      linkRequired: true, pendingToken: expect.any(String), canLinkExisting: false,
+    });
+    expect(response.body.data.token).toBeUndefined();
+    expect(socialRepo.findOrCreateUser).toHaveBeenCalledTimes(1);
+    expect(socialRepo.findOrCreateUser.mock.calls[0][0]).not.toHaveProperty('phone');
+  });
+
+  it('orienta atualizar o app quando a versão antiga não pode pedir telefone', async () => {
+    mockVerifySocialToken.mockResolvedValue({
+      provider: 'apple', subject: 'new-social-user', email: user.email, displayName: null,
+    });
+    socialRepo.findOrCreateUser.mockResolvedValue({ userId: null, isNew: false });
+    socialRepo.consumeAppleNonce.mockResolvedValue(true);
+
+    const response = await request(createApp()).post('/auth/social')
+      .set('X-Forwarded-For', '10.9.1.3')
+      .send({ provider: 'apple', idToken: 'id-token-apple-com-tamanho-valido', nonce: 'n', allowLinking: true });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/atualize/i);
+    expect(socialRepo.findOrCreateUser.mock.calls[0][0]).not.toHaveProperty('phone');
+  });
+
   describe('Apple com email oculto', () => {
     const relayEmail = 'abc123@privaterelay.appleid.com';
     // IP distinto por requisição para não esbarrar no loginLimiter compartilhado.
@@ -189,8 +238,9 @@ describe('Todas as rotas de autenticação', () => {
       const response = await appleLogin();
       expect(response.status).toBe(200);
       expect(response.body.data.linkRequired).toBe(true);
+      expect(response.body.data.canLinkExisting).toBe(true);
       expect(response.body.data.token).toBeUndefined();
-      expect(socialRepo.findOrCreateUser).toHaveBeenCalledWith(expect.objectContaining({ createIfMissing: false }));
+      expect(socialRepo.findOrCreateUser.mock.calls[0][0]).not.toHaveProperty('phone');
     });
 
     it('entra direto quando o Apple ID já está vinculado', async () => {
@@ -229,18 +279,27 @@ describe('Todas as rotas de autenticação', () => {
       expect(socialRepo.linkIdentityToUser).not.toHaveBeenCalled();
     });
 
-    it('cria a conta quando a pessoa confirma que é nova', async () => {
+    it.each([undefined, '', '123'])('não conclui cadastro Apple com telefone ausente ou inválido: %s', async (phone) => {
+      socialRepo.findOrCreateUser.mockResolvedValueOnce({ userId: null, isNew: false });
+      const { pendingToken } = (await appleLogin()).body.data;
+      const response = await post('/auth/social/complete').send({ pendingToken, phone });
+      expect(response.status).toBe(400);
+      expect(response.body.error).toMatch(/telefone|celular/i);
+      expect(socialRepo.findOrCreateUser).toHaveBeenCalledTimes(1);
+    });
+
+    it('cria a conta Apple com o telefone normalizado', async () => {
       socialRepo.findOrCreateUser.mockResolvedValueOnce({ userId: null, isNew: false });
       const { pendingToken } = (await appleLogin()).body.data;
       socialRepo.findOrCreateUser.mockResolvedValueOnce({ userId: USER_ID, isNew: true });
       userRepo.findById.mockResolvedValue(user);
       userRepo.countAll.mockResolvedValue({ total: 10 });
 
-      const response = await post('/auth/social/complete').send({ pendingToken });
+      const response = await post('/auth/social/complete').send({ pendingToken, phone: '+55 (92) 99999-9999' });
       expect(response.status).toBe(200);
       expect(response.body.data.isNew).toBe(true);
       expect(socialRepo.findOrCreateUser).toHaveBeenLastCalledWith(expect.objectContaining({
-        subject: 'apple-sub-1', email: relayEmail,
+        subject: 'apple-sub-1', email: relayEmail, phone: '5592999999999',
       }));
     });
 

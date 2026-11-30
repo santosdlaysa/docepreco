@@ -79,7 +79,8 @@
     "linkTitle": "Você já tem conta no Doce Preço?",
     "linkDescription": "Você escolheu ocultar seu e-mail na Apple, por isso não conseguimos encontrar sua conta sozinhos. Se já usa o Doce Preço, entre com seu e-mail e senha para vincular. Depois disso, é só entrar com a Apple.",
     "linkButton": "Vincular e entrar",
-    "linkCreateNew": "Sou novo, criar conta"
+    "linkCreateNew": "Sou novo, criar conta",
+    "completeSignupTitle": "Conclua seu cadastro"
   },
   "register": {
     "instagramLabel": "Instagram (opcional)",
@@ -88,7 +89,7 @@
     "companyName": "Nome da empresa / confeitaria *",
     "companyPlaceholder": "Ex: Doces da Maria",
     "emailLabel": "Email *",
-    "phoneLabel": "Celular",
+    "phoneLabel": "Celular (obrigatório)",
     "phonePlaceholder": "(99) 99999-9999",
     "passwordLabel": "Senha *",
     "passwordPlaceholder": "Mínimo 6 caracteres",
@@ -100,6 +101,7 @@
     "emailRequired": "Email obrigatório",
     "emailInvalid": "Email inválido",
     "emailTypo": "Você quis dizer {{suggestion}}?",
+    "phoneRequired": "Informe seu telefone com DDD.",
     "phoneInvalid": "Número inválido. Informe o DDD + número (ex: 99 99999-9999)",
     "passwordMin": "Senha deve ter pelo menos 6 caracteres",
     "registerError": "Erro ao cadastrar"

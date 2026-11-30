@@ -345,7 +345,7 @@ const spec = {
     '/auth/register': {
       post: {
         tags: ['Auth'], summary: 'Registrar usuário',
-        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['companyName', 'email', 'password'], properties: { companyName: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' }, phone: { type: 'string', description: 'Celular (opcional, 10-13 dígitos)' }, instagramHandle: { type: 'string', nullable: true, maxLength: 31, description: 'Instagram opcional, com ou sem @ (até 30 caracteres no nome)' } } } } } },
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['companyName', 'email', 'password', 'phone'], properties: { companyName: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' }, phone: { type: 'string', description: 'Celular com DDD (10 a 15 dígitos, aceita formatação)' }, instagramHandle: { type: 'string', nullable: true, maxLength: 31, description: 'Instagram opcional, com ou sem @ (até 30 caracteres no nome)' } } } } } },
         responses: { 201: { description: 'Usuário criado + token JWT' }, 400: { description: 'Dados inválidos ou email já existe' } },
       },
     },
@@ -365,8 +365,18 @@ const spec = {
     '/auth/social': {
       post: {
         tags: ['Auth'], summary: 'Entrar ou criar conta com Google/Apple',
-        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['provider', 'idToken'], properties: { provider: { type: 'string', enum: ['google', 'apple'] }, idToken: { type: 'string' }, nonce: { type: 'string', description: 'Obrigatório para Apple' }, displayName: { type: 'string' }, platform: { type: 'string', enum: ['ios', 'android', 'web'] } } } } } },
-        responses: { 200: { description: 'Usuário e JWT de sessão (30 dias)' }, 401: { description: 'Token do provedor inválido' }, 503: { description: 'Provedor não configurado no servidor' } },
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['provider', 'idToken'], properties: { provider: { type: 'string', enum: ['google', 'apple'] }, idToken: { type: 'string' }, nonce: { type: 'string', description: 'Obrigatório para Apple' }, displayName: { type: 'string' }, platform: { type: 'string', enum: ['ios', 'android', 'web'] }, supportsSignupPhone: { type: 'boolean' }, allowLinking: { type: 'boolean' } } } } } },
+        responses: { 200: { description: 'Usuário e sessão JWT ou cadastro pendente com pendingToken para concluir' }, 400: { description: 'Dados inválidos ou app sem suporte ao cadastro com telefone' }, 401: { description: 'Token do provedor inválido' }, 503: { description: 'Provedor não configurado no servidor' } },
+      },
+    },
+    '/auth/social/complete': {
+      post: {
+        tags: ['Auth'], summary: 'Concluir cadastro social',
+        requestBody: { required: true, content: { 'application/json': { schema: { oneOf: [
+          { type: 'object', required: ['pendingToken', 'phone'], properties: { pendingToken: { type: 'string' }, phone: { type: 'string', description: 'Celular com DDD (10 a 15 dígitos)' } } },
+          { type: 'object', required: ['pendingToken', 'email', 'password'], properties: { pendingToken: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' } }, description: 'Vincular conta existente com email oculto da Apple' },
+        ] } } } },
+        responses: { 200: { description: 'Usuário e sessão JWT' }, 400: { description: 'Dados inválidos' }, 401: { description: 'Token expirado ou credenciais inválidas' } },
       },
     },
     '/auth/profile': {

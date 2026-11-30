@@ -34,7 +34,7 @@ export interface RegisterDTO {
   companyName: string;
   email: string;
   password: string;
-  phone?: string;
+  phone: string;
   instagramHandle?: string | null;
   platform?: 'ios' | 'android' | 'web';
 }

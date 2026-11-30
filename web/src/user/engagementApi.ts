@@ -82,7 +82,7 @@ export interface CheckinResult {
 export const SUPPORT_WHATSAPP = '5595981273912';
 
 export const engagementApi = {
-  register: (companyName: string, email: string, password: string, phone?: string, instagramHandle?: string, referralCode?: string) =>
+  register: (companyName: string, email: string, password: string, phone: string, instagramHandle?: string, referralCode?: string) =>
     req<{ user: AuthUser; token: string }>('/auth/register', {
       method: 'POST',
       body: JSON.stringify({

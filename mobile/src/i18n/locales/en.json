@@ -79,7 +79,8 @@
     "linkTitle": "Already have a Doce Preço account?",
     "linkDescription": "You chose to hide your email with Apple, so we couldn’t find your account automatically. If you already use Doce Preço, sign in with your email and password to link it. After that, just sign in with Apple.",
     "linkButton": "Link and sign in",
-    "linkCreateNew": "I’m new, create account"
+    "linkCreateNew": "I’m new, create account",
+    "completeSignupTitle": "Complete your registration"
   },
   "register": {
     "instagramLabel": "Instagram (optional)",
@@ -88,7 +89,7 @@
     "companyName": "Company / bakery name *",
     "companyPlaceholder": "E.g.: Maria's Sweets",
     "emailLabel": "Email *",
-    "phoneLabel": "Phone",
+    "phoneLabel": "Phone (required)",
     "phonePlaceholder": "+1 (555) 000-0000",
     "passwordLabel": "Password *",
     "passwordPlaceholder": "At least 6 characters",
@@ -100,6 +101,7 @@
     "emailRequired": "Email is required",
     "emailInvalid": "Invalid email",
     "emailTypo": "Did you mean {{suggestion}}?",
+    "phoneRequired": "Enter your phone number with area code.",
     "phoneInvalid": "Invalid phone number",
     "passwordMin": "Password must be at least 6 characters",
     "registerError": "Error creating account"

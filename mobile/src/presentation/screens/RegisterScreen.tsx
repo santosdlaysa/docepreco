@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Input } from '../components/Input';
 import { useTranslation } from 'react-i18next';
 import { getEmailTypoSuggestion, isValidEmail } from '../utils/emailTypoCheck';
+import { getSignupPhone } from '../utils/signupPhone';
 import { CountryCodePicker } from '../components/CountryCodePicker';
 import { LgpdConsentModal } from '../components/LgpdConsentModal';
 import { useAuthLayout } from '../hooks/useAuthLayout';
@@ -57,7 +58,7 @@ export const RegisterScreen: React.FC<Props> = ({ onRegister, onGoToLogin }) => 
     ]).start();
   }, []);
 
-  const validate = () => {
+  const validate = (fullPhone: string | null) => {
     const e: Record<string, string> = {};
     if (!companyName.trim()) e.companyName = t('register.companyRequired');
     if (!email.trim()) {
@@ -77,10 +78,9 @@ export const RegisterScreen: React.FC<Props> = ({ onRegister, onGoToLogin }) => 
       }
     }
     if (!phone.trim()) {
-      e.phone = 'Informe seu telefone com DDD.';
-    } else {
-      const digits = phone.replace(/\D/g, '');
-      if (digits.length < 8 || digits.length > 12) e.phone = t('register.phoneInvalid');
+      e.phone = t('register.phoneRequired');
+    } else if (!fullPhone) {
+      e.phone = t('register.phoneInvalid');
     }
     if (!password || password.length < 6) e.password = t('register.passwordMin');
     else if (password !== confirmPassword) e.confirmPassword = 'As senhas não coincidem';
@@ -90,10 +90,10 @@ export const RegisterScreen: React.FC<Props> = ({ onRegister, onGoToLogin }) => 
   };
 
   const handleRegister = async () => {
-    if (!validate()) return;
+    const fullPhone = getSignupPhone(phone, countryCode);
+    if (!validate(fullPhone) || !fullPhone) return;
     setLoading(true);
     try {
-      const fullPhone = phone.trim() ? `${countryCode.replace('+', '')}${phone.replace(/\D/g, '')}` : undefined;
       const refCode = referralCode.trim() ? referralCode.trim().toUpperCase() : undefined;
       const user = await authApi.register(companyName.trim(), email.trim(), password, fullPhone, refCode, instagramHandle.trim() || undefined);
       await identifyRevenueCatUser(user.id);
@@ -158,7 +158,8 @@ export const RegisterScreen: React.FC<Props> = ({ onRegister, onGoToLogin }) => 
               value={phone}
               onChangeText={(v) => { setPhone(v); if (errors.phone) setErrors(prev => ({ ...prev, phone: '' })); }}
               keyboardType="phone-pad"
-              maxLength={15}
+              autoComplete="tel"
+              maxLength={24}
               error={errors.phone}
               leftElement={<CountryCodePicker value={countryCode} onChange={setCountryCode} />}
             />

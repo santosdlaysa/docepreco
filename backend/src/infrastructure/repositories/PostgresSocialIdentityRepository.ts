@@ -9,8 +9,8 @@ interface FindOrCreateSocialUserInput {
   email: string | null;
   displayName: string | null;
   platform: 'ios' | 'android' | 'web' | null;
-  /** false = não cria conta nova; devolve userId null se não houver vínculo nem email igual. */
-  createIfMissing?: boolean;
+  /** Telefone validado, presente somente na etapa de concluir o cadastro. */
+  phone?: string;
 }
 
 export class SocialIdentityConflictError extends Error {
@@ -43,8 +43,8 @@ export class PostgresSocialIdentityRepository {
     return (result.rowCount ?? 0) === 1;
   }
 
-  async findOrCreateUser(input: FindOrCreateSocialUserInput & { createIfMissing: false }): Promise<{ userId: string | null; isNew: boolean }>;
-  async findOrCreateUser(input: FindOrCreateSocialUserInput): Promise<{ userId: string; isNew: boolean }>;
+  async findOrCreateUser(input: FindOrCreateSocialUserInput & { phone: string }): Promise<{ userId: string; isNew: boolean }>;
+  async findOrCreateUser(input: FindOrCreateSocialUserInput): Promise<{ userId: string | null; isNew: boolean }>;
   async findOrCreateUser(input: FindOrCreateSocialUserInput): Promise<{ userId: string | null; isNew: boolean }> {
     const client = await pool.connect();
     try {
@@ -68,7 +68,7 @@ export class PostgresSocialIdentityRepository {
       let userResult = await client.query('SELECT id FROM users WHERE email = $1 FOR UPDATE', [email]);
       let isNew = false;
 
-      if (!userResult.rows[0] && input.createIfMissing === false) {
+      if (!userResult.rows[0] && input.phone === undefined) {
         await client.query('ROLLBACK');
         return { userId: null, isNew: false };
       }
@@ -80,11 +80,11 @@ export class PostgresSocialIdentityRepository {
         const passwordHash = await bcrypt.hash(internalPassword, 10);
         const companyName = input.displayName?.trim().slice(0, 255) || email.split('@')[0] || 'Minha confeitaria';
         userResult = await client.query(
-          `INSERT INTO users (company_name, email, password_hash, signup_platform)
-           VALUES ($1, $2, $3, $4)
+          `INSERT INTO users (company_name, email, password_hash, signup_platform, phone)
+           VALUES ($1, $2, $3, $4, $5)
            ON CONFLICT (email) DO NOTHING
            RETURNING id`,
-          [companyName, email, passwordHash, input.platform],
+          [companyName, email, passwordHash, input.platform, input.phone],
         );
         if (userResult.rows[0]) {
           isNew = true;

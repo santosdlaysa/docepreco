@@ -64,7 +64,7 @@ export function UserLoginPage() {
           return;
         }
         const phoneDigits = phone.replace(/\D/g, '');
-        if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+        if (!/^\+?[\d\s().-]+$/.test(phone.trim()) || phoneDigits.length < 10 || phoneDigits.length > 15) {
           setError(t('login.errPhone'));
           setLoading(false);
           return;
@@ -74,7 +74,7 @@ export function UserLoginPage() {
           setLoading(false);
           return;
         }
-        await register(companyName.trim(), email.trim(), password, phone.trim(), instagramHandle.trim() || undefined, referralCode.trim() || undefined);
+        await register(companyName.trim(), email.trim(), password, phoneDigits, instagramHandle.trim() || undefined, referralCode.trim() || undefined);
       } else if (mode === 'forgot') {
         await userApi.forgotPassword(email.trim());
         // O reset é por código: segue para a etapa de digitar o código e a nova senha.
@@ -168,9 +168,11 @@ export function UserLoginPage() {
           </Field>
 
           {mode === 'register' && (
-            <Field label={t('login.phone')}>
+            <Field label={t('login.requiredPhone')}>
               <input
                 type="tel"
+                autoComplete="tel"
+                required
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
                 placeholder="(00) 00000-0000"

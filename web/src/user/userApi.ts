@@ -713,7 +713,7 @@ export const userApi = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
-  register: (companyName: string, email: string, password: string, phone?: string, instagramHandle?: string) =>
+  register: (companyName: string, email: string, password: string, phone: string, instagramHandle?: string) =>
     req<{ user: AuthUser; token: string }>('/auth/register', {
       method: 'POST',
       body: JSON.stringify({ companyName, email, password, phone, instagramHandle, platform: 'web' }),

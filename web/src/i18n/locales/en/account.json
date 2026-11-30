@@ -31,6 +31,7 @@
     "hidePassword": "Hide password",
     "demoError": "Couldn't open the demo. Please try again.",
     "errCompany": "Enter your bakery's name.",
+    "requiredPhone": "Phone (required)",
     "errPhone": "Enter a valid phone number with area code.",
     "errLgpd": "You must accept the Privacy Policy (LGPD) to create an account.",
     "codeSent": "If the email is registered, we've sent a code. Check your spam folder too.",

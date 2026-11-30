@@ -52,6 +52,20 @@ interface PendingSocialSignup {
   platform: 'ios' | 'android' | 'web' | null;
 }
 
+function validateSignupPhone(value: unknown): { digits: string } | { error: string } {
+  if (value == null || (typeof value === 'string' && !value.trim())) {
+    return { error: 'Telefone é obrigatório' };
+  }
+  if (typeof value !== 'string' || !/^\+?[\d\s().-]+$/.test(value.trim())) {
+    return { error: 'Número de celular inválido' };
+  }
+  const digits = value.replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) {
+    return { error: 'Número de celular inválido' };
+  }
+  return { digits };
+}
+
 const TYPO_MAP: Record<string, string> = {
   'gamil.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gmial.com': 'gmail.com',
   'gmai.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gnail.com': 'gmail.com',
@@ -84,8 +98,9 @@ export class AuthController {
         res.status(400).json({ success: false, error: 'Nome da empresa, email e senha são obrigatórios' });
         return;
       }
-      if (phone === undefined || phone === null || String(phone).trim() === '') {
-        res.status(400).json({ success: false, error: 'Telefone é obrigatório' });
+      const signupPhone = validateSignupPhone(phone);
+      if ('error' in signupPhone) {
+        res.status(400).json({ success: false, error: signupPhone.error });
         return;
       }
       if (platform && !['ios', 'android', 'web'].includes(platform)) {
@@ -107,13 +122,6 @@ export class AuthController {
         res.status(400).json({ success: false, error: 'Senha deve ter pelo menos 6 caracteres' });
         return;
       }
-      if (phone !== undefined && phone !== null && phone !== '') {
-        const digits = String(phone).replace(/\D/g, '');
-        if (digits.length < 10 || digits.length > 15) {
-          res.status(400).json({ success: false, error: 'Número de celular inválido' });
-          return;
-        }
-      }
       if (instagramHandle != null && typeof instagramHandle !== 'string') {
         res.status(400).json({ success: false, error: 'Instagram inválido' });
         return;
@@ -128,7 +136,9 @@ export class AuthController {
         res.status(409).json({ success: false, error: 'Email já cadastrado' });
         return;
       }
-      const user = await userRepo.create({ companyName, email, password, phone, platform, instagramHandle: handle });
+      const user = await userRepo.create({
+        companyName, email, password, phone: signupPhone.digits, platform, instagramHandle: handle,
+      });
       // Mensagem de boas-vindas no chat de suporte (best-effort; nunca quebra o cadastro).
       supportRepo.create({ userId: user.id, senderType: 'admin', message: WELCOME_MESSAGE })
         .catch(e => console.error('[Support] Falha ao enviar mensagem de boas-vindas:', e));
@@ -212,7 +222,7 @@ export class AuthController {
    */
   async socialLogin(req: Request, res: Response): Promise<void> {
     try {
-      const { provider, idToken, nonce, displayName, platform, allowLinking } = req.body;
+      const { provider, idToken, nonce, displayName, platform, allowLinking, supportsSignupPhone } = req.body;
       if (provider !== 'google' && provider !== 'apple') {
         res.status(400).json({ success: false, error: 'Provedor deve ser google ou apple' });
         return;
@@ -239,29 +249,33 @@ export class AuthController {
         || (typeof displayName === 'string' ? displayName.trim().slice(0, 255) : null);
       const input = { ...identity, displayName: providerName, platform: platform || null };
 
-      // Apps que sabem vincular contas (allowLinking) recebem um cadastro
-      // pendente em vez de uma conta nova quando o email é o relay da Apple.
-      if (allowLinking === true && identity.email?.endsWith(APPLE_RELAY_DOMAIN)) {
-        const found = await socialIdentityRepo.findOrCreateUser({ ...input, createIfMissing: false });
-        if (!found.userId) {
-          const pending: PendingSocialSignup = {
-            purpose: PENDING_SOCIAL_PURPOSE,
-            provider: identity.provider,
-            subject: identity.subject,
-            email: identity.email,
-            displayName: providerName,
-            platform: input.platform,
-          };
-          const pendingToken = jwt.sign(pending, getJwtSecret(), { algorithm: 'HS256', expiresIn: '15m' });
-          res.json({ success: true, data: { linkRequired: true, pendingToken } });
-          return;
-        }
+      const found = await socialIdentityRepo.findOrCreateUser(input);
+      if (found.userId) {
         await this.respondSocialSession(res, found.userId, false, platform);
         return;
       }
 
-      const { userId, isNew } = await socialIdentityRepo.findOrCreateUser(input);
-      await this.respondSocialSession(res, userId, isNew, platform);
+      if (!identity.email) throw new Error('EMAIL_REQUIRED_FOR_SOCIAL_SIGNUP');
+      const canLinkExisting = allowLinking === true && provider === 'apple'
+        && identity.email.endsWith(APPLE_RELAY_DOMAIN);
+      if (supportsSignupPhone !== true && !canLinkExisting) {
+        res.status(400).json({
+          success: false,
+          error: 'Atualize o aplicativo para informar seu telefone e concluir o cadastro.',
+        });
+        return;
+      }
+
+      const pending: PendingSocialSignup = {
+        purpose: PENDING_SOCIAL_PURPOSE,
+        provider: identity.provider,
+        subject: identity.subject,
+        email: identity.email,
+        displayName: providerName,
+        platform: input.platform,
+      };
+      const pendingToken = jwt.sign(pending, getJwtSecret(), { algorithm: 'HS256', expiresIn: '15m' });
+      res.json({ success: true, data: { linkRequired: true, pendingToken, canLinkExisting } });
     } catch (error) {
       if (error instanceof SocialAuthError) {
         const status = error.kind === 'configuration' ? 503 : 401;
@@ -281,18 +295,17 @@ export class AuthController {
   }
 
   /**
-   * Conclui um cadastro social pendente (email oculto da Apple): ou vincula a
-   * identidade a uma conta existente — provando a posse com email e senha — ou
-   * cria a conta nova, se a pessoa confirmar que é a primeira vez.
+   * Cria a conta social com telefone. Com email oculto da Apple, também permite
+   * vincular a identidade a uma conta existente após confirmar email e senha.
    */
   async completeSocialSignup(req: Request, res: Response): Promise<void> {
     try {
-      const { pendingToken, email, password } = req.body;
+      const { pendingToken, email, password, phone } = req.body;
       let pending: PendingSocialSignup;
       try {
         pending = jwt.verify(String(pendingToken ?? ''), getJwtSecret(), { algorithms: ['HS256'] }) as PendingSocialSignup;
       } catch {
-        res.status(401).json({ success: false, error: 'O tempo para concluir o login expirou. Entre com a Apple novamente.' });
+        res.status(401).json({ success: false, error: 'O tempo para concluir o login expirou. Entre novamente.' });
         return;
       }
       if (pending.purpose !== PENDING_SOCIAL_PURPOSE || !pending.subject) {
@@ -301,17 +314,27 @@ export class AuthController {
       }
 
       if (email === undefined && password === undefined) {
+        const signupPhone = validateSignupPhone(phone);
+        if ('error' in signupPhone) {
+          res.status(400).json({ success: false, error: signupPhone.error });
+          return;
+        }
         const { userId, isNew } = await socialIdentityRepo.findOrCreateUser({
           provider: pending.provider,
           subject: pending.subject,
           email: pending.email,
           displayName: pending.displayName,
           platform: pending.platform,
+          phone: signupPhone.digits,
         });
         await this.respondSocialSession(res, userId, isNew, pending.platform ?? undefined);
         return;
       }
 
+      if (pending.provider !== 'apple' || !pending.email?.endsWith(APPLE_RELAY_DOMAIN)) {
+        res.status(400).json({ success: false, error: 'Informe seu telefone para concluir o cadastro.' });
+        return;
+      }
       if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
         res.status(400).json({ success: false, error: 'Email e senha são obrigatórios' });
         return;

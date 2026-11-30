@@ -22,8 +22,10 @@ import { getAppleAuthModule } from '../../data/native/optionalNative';
 import { identifyRevenueCatUser, setRevenueCatLocationAttributes } from '../../data/premium/revenueCat';
 import { AuthHero } from '../components/AuthHero';
 import { Input } from '../components/Input';
+import { CountryCodePicker } from '../components/CountryCodePicker';
 import { useTranslation } from 'react-i18next';
 import { getEmailTypoSuggestion } from '../utils/emailTypoCheck';
+import { getSignupPhone } from '../utils/signupPhone';
 import { useAuthLayout } from '../hooks/useAuthLayout';
 
 const AppleAuthentication = getAppleAuthModule();
@@ -47,8 +49,9 @@ export const LoginScreen: React.FC<Props> = ({ onLogin, onGoToRegister, onGoToFo
   const [socialLoading, setSocialLoading] = useState<'apple' | null>(null);
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  // Cadastro Apple com email oculto aguardando a pessoa dizer se já tem conta.
-  const [pendingLink, setPendingLink] = useState<string | null>(null);
+  const [pendingSignup, setPendingSignup] = useState<{ token: string; canLinkExisting: boolean } | null>(null);
+  const [phone, setPhone] = useState('');
+  const [countryCode, setCountryCode] = useState('+55');
   const [linkLoading, setLinkLoading] = useState<'link' | 'create' | null>(null);
 
   const fadeIn = useRef(new Animated.Value(0)).current;
@@ -102,7 +105,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin, onGoToRegister, onGoToFo
   const finishSocialLogin = async (result: SocialLoginResult | null) => {
     if (!result) return;
     if (result.linkRequired) {
-      setPendingLink(result.pendingToken);
+      setPendingSignup({ token: result.pendingToken, canLinkExisting: result.canLinkExisting });
       return;
     }
     await identifyRevenueCatUser(result.user.id);
@@ -126,10 +129,10 @@ export const LoginScreen: React.FC<Props> = ({ onLogin, onGoToRegister, onGoToFo
   };
 
   const handleLinkExisting = async () => {
-    if (!pendingLink || !validate()) return;
+    if (!pendingSignup?.canLinkExisting || linkLoading || !validate()) return;
     setLinkLoading('link');
     try {
-      await finishSocialLogin(await authApi.completeSocialSignup(pendingLink, { email: email.trim(), password }));
+      await finishSocialLogin(await authApi.completeSocialSignup(pendingSignup.token, { email: email.trim(), password }));
     } catch (error) {
       setErrors({ general: error instanceof Error ? error.message : t('login.socialLoginError') });
       setLinkLoading(null);
@@ -137,11 +140,16 @@ export const LoginScreen: React.FC<Props> = ({ onLogin, onGoToRegister, onGoToFo
   };
 
   const handleCreateNew = async () => {
-    if (!pendingLink) return;
+    if (!pendingSignup || linkLoading) return;
+    const fullPhone = getSignupPhone(phone, countryCode);
+    if (!fullPhone) {
+      setErrors({ phone: t(phone.trim() ? 'register.phoneInvalid' : 'register.phoneRequired') });
+      return;
+    }
     setLinkLoading('create');
     setErrors({});
     try {
-      await finishSocialLogin(await authApi.completeSocialSignup(pendingLink));
+      await finishSocialLogin(await authApi.completeSocialSignup(pendingSignup.token, { phone: fullPhone }));
     } catch (error) {
       setErrors({ general: error instanceof Error ? error.message : t('login.socialLoginError') });
       setLinkLoading(null);
@@ -149,7 +157,9 @@ export const LoginScreen: React.FC<Props> = ({ onLogin, onGoToRegister, onGoToFo
   };
 
   const cancelLink = () => {
-    setPendingLink(null);
+    setPendingSignup(null);
+    setPhone('');
+    setCountryCode('+55');
     setErrors({});
   };
 
@@ -191,7 +201,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin, onGoToRegister, onGoToFo
         textContentType="password"
         accessibilityLabel={t('login.password')}
         returnKeyType="go"
-        onSubmitEditing={pendingLink ? handleLinkExisting : handleLogin}
+        onSubmitEditing={pendingSignup ? handleLinkExisting : handleLogin}
         leftElement={<Ionicons name="lock-closed-outline" size={19} color={colors.textSecondary} style={{ marginLeft: 14 }} />}
         error={errors.password}
         containerStyle={{ marginBottom: L.fieldGap }}
@@ -210,29 +220,52 @@ export const LoginScreen: React.FC<Props> = ({ onLogin, onGoToRegister, onGoToFo
     </>
   );
 
-  const linkCard = (
+  const signupCard = (
     <>
-      <Text style={[styles.cardTitle, { marginBottom: 8 }]}>{t('login.linkTitle')}</Text>
-      <Text style={[styles.linkDescription, { marginBottom: L.cardTitleGap }]}>{t('login.linkDescription')}</Text>
+      <Text style={[styles.cardTitle, { marginBottom: 8 }]}>
+        {t(pendingSignup?.canLinkExisting ? 'login.linkTitle' : 'login.completeSignupTitle')}
+      </Text>
+      {pendingSignup?.canLinkExisting && (
+        <Text style={[styles.linkDescription, { marginBottom: L.cardTitleGap }]}>{t('login.linkDescription')}</Text>
+      )}
 
       {errorBanner}
-      {credentialFields}
+      {pendingSignup?.canLinkExisting && (
+        <>
+          {credentialFields}
 
-      <TouchableOpacity
-        style={[styles.loginBtn, linkLoading && { opacity: 0.6 }]}
-        onPress={handleLinkExisting}
-        disabled={Boolean(linkLoading)}
-        activeOpacity={0.85}
-      >
-        {linkLoading === 'link' && <ActivityIndicator size="small" color="#fff" />}
-        <Text style={styles.loginBtnText}>{t('login.linkButton')}</Text>
-      </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.loginBtn, linkLoading && { opacity: 0.6 }]}
+            onPress={handleLinkExisting}
+            disabled={Boolean(linkLoading)}
+            activeOpacity={0.85}
+          >
+            {linkLoading === 'link' && <ActivityIndicator size="small" color="#fff" />}
+            <Text style={styles.loginBtnText}>{t('login.linkButton')}</Text>
+          </TouchableOpacity>
 
-      <View style={[styles.orRow, { marginTop: L.blockGap, marginBottom: L.fieldGap }]}>
-        <View style={styles.orLine} />
-        <Text style={styles.orText}>{t('common.or')}</Text>
-        <View style={styles.orLine} />
-      </View>
+          <View style={[styles.orRow, { marginTop: L.blockGap, marginBottom: L.fieldGap }]}>
+            <View style={styles.orLine} />
+            <Text style={styles.orText}>{t('common.or')}</Text>
+            <View style={styles.orLine} />
+          </View>
+        </>
+      )}
+
+      <Input
+        wrapperStyle={styles.fieldWrapper}
+        label={t('register.phoneLabel')}
+        placeholder={t('register.phonePlaceholder')}
+        value={phone}
+        onChangeText={(value) => { setPhone(value); if (errors.phone) setErrors(prev => ({ ...prev, phone: '' })); }}
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        maxLength={24}
+        editable={!linkLoading}
+        error={errors.phone}
+        containerStyle={{ marginBottom: L.fieldGap }}
+        leftElement={<CountryCodePicker value={countryCode} onChange={setCountryCode} />}
+      />
 
       <TouchableOpacity
         onPress={handleCreateNew}
@@ -243,7 +276,9 @@ export const LoginScreen: React.FC<Props> = ({ onLogin, onGoToRegister, onGoToFo
         {linkLoading === 'create'
           ? <ActivityIndicator size="small" color={colors.primary} />
           : <Ionicons name="person-add-outline" size={20} color={colors.primary} />}
-        <Text style={styles.demoBtnText}>{t('login.linkCreateNew')}</Text>
+        <Text style={styles.demoBtnText}>
+          {t(pendingSignup?.canLinkExisting ? 'login.linkCreateNew' : 'login.createAccount')}
+        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={cancelLink} disabled={Boolean(linkLoading)} style={[styles.registerRow, { marginTop: L.smallGap }]}>
@@ -264,7 +299,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin, onGoToRegister, onGoToFo
         >
           <AuthHero compact={L.compact} />
           <Animated.View style={[styles.card, { paddingTop: L.compact ? 16 : 28, marginBottom: L.cardMarginBottom, opacity: fadeIn, transform: [{ translateY: cardSlide }] }]}>
-            {pendingLink ? linkCard : (
+            {pendingSignup ? signupCard : (
             <>
             <View style={styles.accountSwitch}>
               <View style={styles.activeTab} accessibilityRole="text"><Text style={styles.activeTabText}>{t('login.loginButton')}</Text></View>

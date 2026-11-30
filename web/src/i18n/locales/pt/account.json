@@ -31,6 +31,7 @@
     "hidePassword": "Ocultar senha",
     "demoError": "Não foi possível abrir a demonstração. Tente novamente.",
     "errCompany": "Informe o nome da sua confeitaria.",
+    "requiredPhone": "Celular (obrigatório)",
     "errPhone": "Informe um telefone válido com DDD.",
     "errLgpd": "Você precisa aceitar a Política de Privacidade (LGPD) para criar a conta.",
     "codeSent": "Se o e-mail estiver cadastrado, enviamos um código. Confira também o spam.",
