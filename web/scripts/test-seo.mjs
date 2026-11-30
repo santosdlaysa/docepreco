@@ -56,7 +56,7 @@ test('vercel.json reescreve cada página pré-renderizada e o fallback vai ao sh
 });
 
 test('robots.txt aponta para o sitemap e bloqueia áreas privadas sem bloquear imagens', () => {
-  const robots = readFileSync(join(ROOT, 'public/robots.txt'), 'utf8');
+  const robots = readFileSync(join(ROOT, 'public/robots.txt'), 'utf8').replace(/\r\n/g, '\n');
   assert.match(robots, new RegExp(`Sitemap: ${CANONICAL_HOST}/sitemap.xml`));
   for (const d of ['/admin', '/app$', '/app/', '/meus-pedidos', '/perfil']) assert.ok(robots.includes(`Disallow: ${d}\n`), d);
   assert.ok(!/Disallow: \/app\s*\n/.test(robots), 'Disallow: /app sem $ bloquearia /app-preview.png');
