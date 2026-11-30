@@ -92,7 +92,10 @@ export function PriceCalculator() {
                   type="text"
                   inputMode={field.inputMode}
                   value={values[field.name]}
-                  onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setValues(previous => ({ ...previous, [field.name]: value }));
+                  }}
                   aria-label={field.accessibleLabel}
                   aria-describedby={descriptionIds || undefined}
                   aria-invalid={error ? true : undefined}
