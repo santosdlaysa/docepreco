@@ -25,8 +25,6 @@ import recipesScreen from "../assets/demo-screens/mobile-screen-3.jpg";
 import ingredientsScreen from "../assets/demo-screens/mobile-screen-4.jpg";
 import salesScreen from "../assets/demo-screens/mobile-screen-5.jpg";
 import reportsScreen from "../assets/demo-screens/mobile-screen-1.jpg";
-import brigadeiroDecor from "../assets/hero-brigadeiros.png";
-import strawberryCakeDecor from "../assets/hero-strawberry-cake.png";
 import brandLogo from "../assets/docepreco-logo.png";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
@@ -281,67 +279,45 @@ export function LandingPage() {
         )}
       </header>
       <main>
-        <section id="inicio" className="px-4 pt-5 sm:px-6 sm:pt-7">
-          <div className="relative mx-auto max-w-[1500px] overflow-hidden rounded-[2rem] border border-primary-100 bg-[radial-gradient(ellipse_at_50%_35%,#fff_25%,#fff0f6_75%,#f4ecff_100%)] px-5 pt-16 text-center dark:border-primary-900/40 dark:bg-[radial-gradient(ellipse_at_50%_35%,#2b1830_0%,#16131c_75%,#111015_100%)] sm:pt-20">
-            <div className="pointer-events-none absolute inset-0 opacity-35 [background-image:radial-gradient(#e8aecf_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,transparent,black_70%)]" />
-            <img src={brigadeiroDecor} alt="" aria-hidden="true" className="pointer-events-none absolute -left-24 bottom-0 w-64 rotate-[-12deg] opacity-[0.10] md:-left-44 md:top-52 md:bottom-auto md:w-[440px] md:opacity-[0.16] xl:-left-40 xl:w-[510px]" />
-            <img src={strawberryCakeDecor} alt="" aria-hidden="true" className="pointer-events-none absolute -right-40 top-24 hidden w-[440px] rotate-[12deg] opacity-[0.14] md:-right-52 md:block xl:-right-40 xl:w-[500px]" />
-            <div className="relative mx-auto max-w-5xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white/80 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.18em] text-primary-700 dark:border-primary-800 dark:bg-gray-900/70 dark:text-primary-300">
-                <Sparkles size={14} /> Sua confeitaria, mais rentável
-              </span>
-              <h1 className="mx-auto mt-7 max-w-4xl text-[clamp(2.75rem,6.6vw,6rem)] font-black leading-[1.03] tracking-[-0.065em]">
+        <section id="inicio" className="px-4 pt-4 sm:px-6 sm:pt-6">
+          <div className="mx-auto grid max-w-7xl items-center gap-4 overflow-hidden rounded-3xl border border-primary-100 bg-gradient-to-br from-white via-[#fff5fa] to-[#f4ecff] px-5 py-6 text-center sm:px-8 sm:py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-8 lg:px-10 lg:text-left xl:px-12 dark:border-primary-900/40 dark:from-gray-950 dark:via-[#201525] dark:to-[#2b1830]">
+            <div className="min-w-0">
+              <h1 className="text-[clamp(1.75rem,4.25vw,52px)] font-extrabold leading-[1.08] tracking-[-0.05em]">
                 Mais clareza no preço.
-                <br />
-                <span className="text-primary-500">
+                <span className="block text-balance text-primary-600 dark:text-primary-400">
                   Mais lucro em cada doce.
                 </span>
               </h1>
-              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-gray-600 dark:text-gray-300 sm:text-xl">
+              <p className="mx-auto mt-3 max-w-prose text-base leading-relaxed text-gray-600 sm:text-lg lg:mx-0 dark:text-gray-300">
                 Do custo da receita à venda final, organize sua confeitaria e
                 tome decisões com números que fazem sentido.
               </p>
-              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <p className="mt-2 text-xs font-medium text-gray-600 dark:text-gray-400">
+                Grátis para começar · Disponível para iOS e Android
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2 sm:gap-3 lg:justify-start">
                 <a
                   href="#baixar"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-500 px-7 py-4 text-sm font-bold text-white shadow-lg shadow-primary-500/20 hover:bg-primary-600 sm:w-auto"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-bold text-white shadow-sm shadow-primary-500/20 hover:bg-primary-600 sm:w-auto"
                 >
                   Começar gratuitamente <ArrowRight size={17} />
                 </a>
                 <a
                   href="#produto"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white/75 px-7 py-4 text-sm font-bold text-gray-900 hover:bg-white dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:w-auto"
+                  className="inline-flex w-full items-center justify-center rounded-xl border border-gray-200 bg-white/80 px-5 py-3 text-sm font-bold text-gray-900 hover:bg-white dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:w-auto"
                 >
                   Ver o aplicativo
                 </a>
               </div>
-              <p className="mt-5 text-xs font-medium text-gray-500 dark:text-gray-400">
-                Grátis para começar · Disponível para iOS e Android
-              </p>
             </div>
-            <div className="relative mx-auto mt-10 max-w-4xl sm:mt-14">
-              <div className="absolute bottom-7 left-1/2 h-28 w-3/4 -translate-x-1/2 rounded-full bg-primary-400/30 blur-3xl" />
-              <img
-                src="/app-preview.png"
-                alt="Prévia das telas do aplicativo Doce Preço"
-                fetchPriority="high"
-                className="relative mx-auto max-h-[390px] w-auto max-w-[95%] object-contain drop-shadow-[0_25px_30px_rgba(80,34,66,0.2)] sm:max-h-[520px]"
-              />
-              <div className="absolute bottom-10 left-0 hidden rounded-2xl border border-white/80 bg-white/90 p-4 text-left shadow-xl backdrop-blur-sm md:block dark:border-gray-700 dark:bg-gray-900/90">
-                <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-                  Custo por receita
-                </p>
-                <p className="mt-1 text-lg font-extrabold">Tudo calculado</p>
-              </div>
-              <div className="absolute right-0 top-14 hidden rounded-2xl border border-white/80 bg-white/90 p-4 text-left shadow-xl backdrop-blur-sm md:block dark:border-gray-700 dark:bg-gray-900/90">
-                <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-                  Preço de venda
-                </p>
-                <p className="mt-1 text-lg font-extrabold text-primary-500">
-                  Com sua margem
-                </p>
-              </div>
-            </div>
+            <img
+              src="/app-preview.png"
+              alt="Prévia das telas do aplicativo Doce Preço"
+              width={1500}
+              height={1125}
+              fetchPriority="high"
+              className="h-auto max-h-[304px] w-full max-w-[405px] justify-self-center object-contain drop-shadow-[0_12px_18px_rgba(80,34,66,0.15)] lg:justify-self-end"
+            />
           </div>
         </section>
         <section
