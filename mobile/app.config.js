@@ -24,7 +24,9 @@ module.exports = ({ config }) => {
       const [name, props = {}] = plugin;
       return [name, { ...props, ios: { ...(props.ios || {}), useFrameworks: 'static' } }];
     });
-    plugins.push('@react-native-firebase/app');
+    // Firebase via CocoaPods: SPM + frameworks estáticos não é suportado
+    // (o pod install falha com 'SPM + static linkage is not supported').
+    plugins.push(['@react-native-firebase/app', { ios: { disableSPM: true } }]);
     // Sem IDFA: o app não pede permissão de rastreamento (ATT).
     plugins.push(['@react-native-firebase/analytics', { ios: { withoutAdIdSupport: true } }]);
   }

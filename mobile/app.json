@@ -25,7 +25,7 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "Precisamos acessar sua galeria para enviar fotos no suporte."
       },
-      "buildNumber": "57"
+      "buildNumber": "59"
     },
     "android": {
       "adaptiveIcon": {

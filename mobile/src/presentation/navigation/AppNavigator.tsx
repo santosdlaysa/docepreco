@@ -706,12 +706,12 @@ export function AppNavigator() {
     <AuthContext.Provider value={{ logout, deleteAccount, goToRegister, companyName, isDemoMode: demoMode, companyLogo, setCompanyLogo: handleSetCompanyLogo, impersonatedCompany, startImpersonation, stopImpersonation }}>
       <View style={{ flex: 1 }}>
       {/* Preferências da conta (moeda, unidades, PDF) iguais às da web */}
-      <PreferencesSync key={sessionKey} />
+      <PreferencesSync key={`prefs-${sessionKey}`} />
       {impersonatedCompany !== null && (
         <ImpersonationBanner company={impersonatedCompany} onExit={() => void stopImpersonation()} />
       )}
       <NavigationContainer
-        key={sessionKey}
+        key={`nav-${sessionKey}`}
         ref={navigationRef}
         onStateChange={(state) => analytics.screen(activeRouteName(state))}
         onReady={() => {
