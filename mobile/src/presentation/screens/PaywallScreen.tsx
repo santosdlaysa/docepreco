@@ -34,6 +34,7 @@ import { authApi } from '../../data/api/authApi';
 import { pixApi, LEGACY_MONTHLY_CENTS, UpgradePreview } from '../../data/api/pixApi';
 import { stripeApi } from '../../data/api/stripeApi';
 import { planConfigApi } from '../../data/api/planConfigApi';
+import { analyticsEvents, periodFromPackage } from '../../data/analytics/analytics';
 import { useTranslation } from 'react-i18next';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList, 'Paywall'>;
@@ -99,6 +100,8 @@ export const PaywallScreen: React.FC = () => {
   const appState = useRef(AppState.currentState);
   // Marca que o usuário saiu para pagar no cartão (Stripe) — habilita o polling no retorno
   const initiatedPayment = useRef(false);
+  // Plano do último checkout no cartão, para o evento de assinatura confirmada
+  const cardCheckout = useRef<{ tier: 'premium' | 'master'; period: 'monthly' | 'annual' } | null>(null);
   // Espelha o isPremium para poder consultá-lo dentro do loop de polling
   const premiumRef = useRef(isPremium);
   const [pixPlan, setPixPlan] = useState<'monthly' | 'annual' | null>(null);
@@ -190,6 +193,10 @@ export const PaywallScreen: React.FC = () => {
   useEffect(() => {
     if (isPremium && initiatedPayment.current) {
       initiatedPayment.current = false;
+      if (cardCheckout.current) {
+        analyticsEvents.subscriptionConfirmed({ ...cardCheckout.current, method: 'card' });
+        cardCheckout.current = null;
+      }
       setVerifyingPayment(false);
       showToast('Pagamento confirmado! Bem-vinda ao PRO 🎉', 'success');
       navigation.goBack();
@@ -290,6 +297,7 @@ export const PaywallScreen: React.FC = () => {
   // Cria a cobrança da diferença e leva para a tela de PIX já com o QR do upgrade.
   const handleUpgrade = async () => {
     trackCheckout();
+    analyticsEvents.beginCheckout({ tier: 'master', period: 'upgrade', method: 'pix' });
     setUpgrading(true);
     try {
       const result = await pixApi.upgradeToMaster();
@@ -308,6 +316,9 @@ export const PaywallScreen: React.FC = () => {
 
   const handleCardPayment = async (plan: 'monthly' | 'annual') => {
     trackCheckout();
+    analyticsEvents.planSelected({ tier, period: plan, method: 'card' });
+    analyticsEvents.beginCheckout({ tier, period: plan, method: 'card' });
+    cardCheckout.current = { tier, period: plan };
     setCardLoading(true);
     try {
       const url = await stripeApi.createCheckout(plan, tier);
@@ -340,10 +351,13 @@ export const PaywallScreen: React.FC = () => {
   const handlePurchase = async () => {
     if (!selected || !selectedPkg) return;
     trackCheckout();
+    const storePlan = { tier: selectedPkg.tier, period: periodFromPackage(selectedPkg.period), method: 'store' as const };
+    analyticsEvents.beginCheckout(storePlan);
     setPurchasing(selectedPkg.identifier);
     try {
       const result = await purchasePackage(selectedPkg);
       if (result === 'success') {
+        analyticsEvents.subscriptionConfirmed(storePlan, `store:${selectedPkg.identifier}`);
         showToast('Bem-vinda ao PRO! 🎉', 'success');
         await syncPremiumWithBackend();
         navigation.goBack();
@@ -484,7 +498,7 @@ export const PaywallScreen: React.FC = () => {
               )}
 
               <View style={st.plans}>
-                <TouchableOpacity style={[st.plan, pixPlan === 'monthly' && (isMasterTier ? st.planOnMaster : st.planOn)]} onPress={() => setPixPlan('monthly')} activeOpacity={0.8}>
+                <TouchableOpacity style={[st.plan, pixPlan === 'monthly' && (isMasterTier ? st.planOnMaster : st.planOn)]} onPress={() => { setPixPlan('monthly'); analyticsEvents.planSelected({ tier, period: 'monthly', method: 'pix' }); }} activeOpacity={0.8}>
                   <View style={[st.radio, pixPlan === 'monthly' && (isMasterTier ? st.radioOnMaster : st.radioOn)]}>
                     {pixPlan === 'monthly' && <Ionicons name="checkmark" size={12} color="#fff" />}
                   </View>
@@ -494,7 +508,7 @@ export const PaywallScreen: React.FC = () => {
                   <Text style={st.planPer}>por mês</Text>
                 </TouchableOpacity>
                 {showAnnual && (
-                  <TouchableOpacity style={[st.plan, pixPlan === 'annual' && st.planOn]} onPress={() => setPixPlan('annual')} activeOpacity={0.8}>
+                  <TouchableOpacity style={[st.plan, pixPlan === 'annual' && st.planOn]} onPress={() => { setPixPlan('annual'); analyticsEvents.planSelected({ tier, period: 'annual', method: 'pix' }); }} activeOpacity={0.8}>
                     <View style={[st.radio, pixPlan === 'annual' && st.radioOn]}>
                       {pixPlan === 'annual' && <Ionicons name="checkmark" size={12} color="#fff" />}
                     </View>
@@ -506,7 +520,7 @@ export const PaywallScreen: React.FC = () => {
                 )}
               </View>
 
-              <TouchableOpacity onPress={() => { if (pixPlan) { trackCheckout(); navigation.navigate('PixPayment', { plan: pixPlan, tier }); } }} disabled={!pixPlan} activeOpacity={0.85}>
+              <TouchableOpacity onPress={() => { if (pixPlan) { trackCheckout(); analyticsEvents.beginCheckout({ tier, period: pixPlan, method: 'pix' }); navigation.navigate('PixPayment', { plan: pixPlan, tier }); } }} disabled={!pixPlan} activeOpacity={0.85}>
                 <View style={[st.pixCta, !pixPlan && { opacity: 0.5 }]}>
                   <Ionicons name="qr-code-outline" size={20} color="#fff" />
                   <Text style={st.ctaText}>{pixPlan ? 'Pagar com Pix' : 'Escolha um plano acima'}</Text>
@@ -581,7 +595,7 @@ export const PaywallScreen: React.FC = () => {
                     {tierPackages.map(pkg => {
                       const on = selected === pkg.identifier;
                       return (
-                        <TouchableOpacity key={pkg.identifier} style={[st.plan, on && (isMasterTier ? st.planOnMaster : st.planOn)]} onPress={() => setSelected(pkg.identifier)} activeOpacity={0.8}>
+                        <TouchableOpacity key={pkg.identifier} style={[st.plan, on && (isMasterTier ? st.planOnMaster : st.planOn)]} onPress={() => { setSelected(pkg.identifier); analyticsEvents.planSelected({ tier, period: periodFromPackage(pkg.period), method: 'store' }); }} activeOpacity={0.8}>
                           {pkg.badge && <View style={[st.save, isMasterTier && { backgroundColor: PURPLE, shadowColor: PURPLE }]}><Text style={st.saveText}>{pkg.badge}</Text></View>}
                           <View style={[st.radio, on && (isMasterTier ? st.radioOnMaster : st.radioOn)]}>
                             {on && <Ionicons name="checkmark" size={12} color="#fff" />}

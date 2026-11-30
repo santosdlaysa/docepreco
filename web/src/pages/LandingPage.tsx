@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -26,6 +26,7 @@ import ingredientsScreen from "../assets/demo-screens/mobile-screen-4.jpg";
 import salesScreen from "../assets/demo-screens/mobile-screen-5.jpg";
 import reportsScreen from "../assets/demo-screens/mobile-screen-1.jpg";
 import brandLogo from "../assets/docepreco-logo.png";
+import { PriceCalculator } from "../components/PriceCalculator";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
 const APP_STORE_URL =
@@ -183,6 +184,7 @@ export function LandingPage() {
   } | null>(null);
   const [screenIndex, setScreenIndex] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [annual, setAnnual] = useState(false);
 
   useEffect(() => {
@@ -202,6 +204,7 @@ export function LandingPage() {
 
   const currentScreen = SCREENS[screenIndex];
   const nav = [
+    ["Calculadora", "#calculadora"],
     ["Como funciona", "#como-funciona"],
     ["O aplicativo", "#produto"],
     ["Loja online", "#loja-online"],
@@ -210,115 +213,114 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#fbfaf9] text-gray-950 dark:bg-gray-950 dark:text-white">
-      <header className="sticky top-0 z-50 border-b border-gray-200/70 bg-[#fbfaf9]/90 backdrop-blur-xl dark:border-gray-800 dark:bg-gray-950/90">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
+      <header
+        className="sticky top-0 z-50 border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && menuOpen) {
+            setMenuOpen(false);
+            menuButtonRef.current?.focus();
+          }
+        }}
+      >
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:h-[72px] lg:gap-7">
           <a
             href="#inicio"
             aria-label="Doce Preço, voltar ao início"
-            className="flex items-center"
+            onClick={() => setMenuOpen(false)}
+            className="inline-flex shrink-0 items-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
           >
-            <img src={brandLogo} alt="Doce Preço" className="h-16 w-auto sm:h-20" />
+            <img src={brandLogo} alt="Doce Preço" className="h-12 w-auto lg:h-14" />
           </a>
           <nav
             aria-label="Navegação principal"
-            className="hidden items-center gap-8 text-sm font-medium text-gray-600 dark:text-gray-300 md:flex"
+            className="ml-auto hidden items-center gap-6 text-sm font-medium text-gray-700 lg:flex dark:text-gray-200"
           >
             {nav.map(([label, href]) => (
-              <a key={href} className="hover:text-primary-600" href={href}>
+              <a
+                key={href}
+                href={href}
+                className="whitespace-nowrap rounded py-2.5 underline-offset-4 transition-colors hover:text-primary-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:hover:text-primary-300"
+              >
                 {label}
               </a>
             ))}
           </nav>
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="flex items-center gap-2 lg:gap-4 lg:border-l lg:border-gray-200 lg:pl-6 dark:lg:border-gray-800">
             <Link
               to="/app"
-              className="rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800"
+              className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-gray-900 underline-offset-4 transition-colors hover:text-primary-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-100 dark:hover:text-primary-300"
             >
               Entrar
             </Link>
             <a
               href="#baixar"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-600"
+              className="hidden min-h-11 items-center gap-2 whitespace-nowrap rounded-md border border-gray-200 px-3.5 text-sm font-semibold text-gray-950 transition-colors hover:border-primary-200 hover:text-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 lg:inline-flex dark:border-gray-700 dark:text-white dark:hover:text-primary-300"
             >
-              Começar grátis <ArrowRight size={15} />
+              Começar grátis <ArrowRight size={15} aria-hidden="true" />
             </a>
-          </div>
-          <button
-            type="button"
-            aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="rounded-xl border border-gray-200 p-2.5 dark:border-gray-700 md:hidden"
-          >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </div>
-        {menuOpen && (
-          <nav
-            aria-label="Navegação móvel"
-            className="grid gap-1 border-t border-gray-100 bg-[#fbfaf9] px-5 py-3 text-sm font-semibold dark:border-gray-800 dark:bg-gray-950 md:hidden"
-          >
-            {[...nav, ["Baixar grátis", "#baixar"]].map(([label, href]) => (
-              <a
-                key={href}
-                href={href}
-                onClick={() => setMenuOpen(false)}
-                className="rounded-lg px-3 py-2.5 hover:bg-primary-50 dark:hover:bg-gray-800"
-              >
-                {label}
-              </a>
-            ))}
-            <Link
-              to="/app"
-              onClick={() => setMenuOpen(false)}
-              className="rounded-lg px-3 py-2.5"
+            <button
+              ref={menuButtonRef}
+              type="button"
+              aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+              aria-expanded={menuOpen}
+              aria-controls="landing-mobile-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-gray-200 text-gray-800 transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 lg:hidden dark:border-gray-700 dark:text-white dark:hover:bg-gray-800"
             >
-              Entrar
-            </Link>
-          </nav>
-        )}
+              {menuOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+        <nav
+          id="landing-mobile-menu"
+          aria-label="Navegação móvel"
+          className={`${menuOpen ? "grid" : "hidden"} gap-1 border-t border-gray-100 px-5 py-2 text-sm font-semibold sm:px-8 lg:hidden dark:border-gray-800`}
+        >
+          {nav.map(([label, href]) => (
+            <a
+              key={href}
+              href={href}
+              onClick={() => setMenuOpen(false)}
+              className="flex min-h-11 items-center rounded-md px-2 transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 dark:hover:bg-gray-800"
+            >
+              {label}
+            </a>
+          ))}
+          <a
+            href="#baixar"
+            onClick={() => setMenuOpen(false)}
+            className="flex min-h-11 items-center gap-2 rounded-md px-2 text-primary-700 transition-colors hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-primary-300 dark:hover:bg-gray-800"
+          >
+            Baixar grátis <ArrowRight size={15} aria-hidden="true" />
+          </a>
+        </nav>
       </header>
       <main>
-        <section id="inicio" className="px-4 pt-4 sm:px-6 sm:pt-6">
-          <div className="mx-auto grid max-w-7xl items-center gap-4 overflow-hidden rounded-3xl border border-primary-100 bg-gradient-to-br from-white via-[#fff5fa] to-[#f4ecff] px-5 py-6 text-center sm:px-8 sm:py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-8 lg:px-10 lg:text-left xl:px-12 dark:border-primary-900/40 dark:from-gray-950 dark:via-[#201525] dark:to-[#2b1830]">
-            <div className="min-w-0">
-              <h1 className="text-[clamp(1.75rem,4.25vw,52px)] font-extrabold leading-[1.08] tracking-[-0.05em]">
-                Mais clareza no preço.
-                <span className="block text-balance text-primary-600 dark:text-primary-400">
-                  Mais lucro em cada doce.
-                </span>
-              </h1>
-              <p className="mx-auto mt-3 max-w-prose text-base leading-relaxed text-gray-600 sm:text-lg lg:mx-0 dark:text-gray-300">
-                Do custo da receita à venda final, organize sua confeitaria e
-                tome decisões com números que fazem sentido.
-              </p>
-              <p className="mt-2 text-xs font-medium text-gray-600 dark:text-gray-400">
-                Grátis para começar · Disponível para iOS e Android
-              </p>
-              <div className="mt-5 flex flex-wrap justify-center gap-2 sm:gap-3 lg:justify-start">
-                <a
-                  href="#baixar"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-bold text-white shadow-sm shadow-primary-500/20 hover:bg-primary-600 sm:w-auto"
-                >
-                  Começar gratuitamente <ArrowRight size={17} />
-                </a>
-                <a
-                  href="#produto"
-                  className="inline-flex w-full items-center justify-center rounded-xl border border-gray-200 bg-white/80 px-5 py-3 text-sm font-bold text-gray-900 hover:bg-white dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:w-auto"
-                >
-                  Ver o aplicativo
-                </a>
-              </div>
+        <section id="inicio" className="mx-auto grid max-w-7xl scroll-mt-20 items-center gap-7 px-5 pb-4 pt-8 sm:px-8 sm:pb-6 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+          <div className="text-center lg:text-left">
+            <h1 className="text-balance text-[clamp(1.875rem,4.15vw,52px)] font-extrabold leading-tight tracking-[-0.045em]">
+              Precificação para confeitarias
+            </h1>
+            <p className="mx-auto mt-3 max-w-[42ch] text-pretty text-base leading-relaxed text-gray-600 sm:text-lg lg:mx-0 dark:text-gray-300">
+              Calcule o custo das receitas, defina preços e organize encomendas
+              em um só lugar.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:mt-5 sm:gap-x-5 lg:justify-start">
+              <a
+                href="#baixar"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+              >
+                Começar gratuitamente <ArrowRight size={16} aria-hidden="true" />
+              </a>
+              <a
+                href="#produto"
+                className="inline-flex min-h-11 items-center rounded px-1 text-sm font-semibold text-gray-800 underline-offset-4 transition-colors hover:text-primary-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-100 dark:hover:text-primary-300"
+              >
+                Ver o aplicativo
+              </a>
             </div>
-            <img
-              src="/app-preview.png"
-              alt="Prévia das telas do aplicativo Doce Preço"
-              width={1500}
-              height={1125}
-              fetchPriority="high"
-              className="h-auto max-h-[304px] w-full max-w-[405px] justify-self-center object-contain drop-shadow-[0_12px_18px_rgba(80,34,66,0.15)] lg:justify-self-end"
-            />
           </div>
+          <PriceCalculator />
         </section>
         <section
           aria-label="Benefícios do Doce Preço"

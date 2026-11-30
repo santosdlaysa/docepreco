@@ -1,6 +1,7 @@
 import { apiClient } from './client';
 import { notifySalesChanges } from './salesChanges';
 import { Sale, CreateSaleDTO } from '../../domain/entities/Sale';
+import { analyticsEvents } from '../analytics/analytics';
 
 export const saleApi = {
   getAll: async (period?: 'week' | 'month'): Promise<Sale[]> => {
@@ -12,7 +13,9 @@ export const saleApi = {
   create: async (data: CreateSaleDTO): Promise<Sale> => {
     const response = await apiClient.post('/sales', data);
     notifySalesChanges();
-    return response.data.data;
+    const sale: Sale = response.data.data;
+    analyticsEvents.saleCreated({ id: sale?.id, quantitySold: data.quantitySold, paymentMethod: data.paymentMethod, recipeId: data.recipeId, orderId: sale?.orderId });
+    return sale;
   },
 
   update: async (id: string, data: CreateSaleDTO): Promise<Sale> => {

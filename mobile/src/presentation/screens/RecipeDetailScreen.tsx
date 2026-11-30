@@ -29,6 +29,7 @@ import { demoRecipeApi } from '../../data/demo/demoApi';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { shareRecipeQuote } from '../utils/pdfQuote';
+import { analyticsEvents } from '../../data/analytics/analytics';
 import { pdfSettingsStorage, PdfSettings } from '../../data/storage/pdfSettingsStorage';
 import { seasonApi, Season } from '../../data/api/seasonApi';
 import { usePremium } from '../context/PremiumContext';
@@ -221,6 +222,7 @@ export const RecipeDetailScreen: React.FC = () => {
     setSharing(true);
     try {
       await shareRecipeQuote({ recipe, calculation, companyName, currency }, pdfSettings);
+      analyticsEvents.quoteGenerated({ id: recipe.id, isProduct: recipe.isProduct });
     } catch (error) {
       const msg = error instanceof Error ? error.message : t('recipeDetail.shareError');
       showToast(msg, 'error');

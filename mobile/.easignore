@@ -4,3 +4,4 @@ dist/
 web-build/
 android/.gradle/
 !google-services.json
+!GoogleService-Info.plist

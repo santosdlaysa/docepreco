@@ -1,6 +1,7 @@
 import { apiClient } from './client';
 import { Recipe, CreateRecipeDTO } from '../../domain/entities/Recipe';
 import { CalculationResult } from '../../domain/entities/Calculation';
+import { analyticsEvents } from '../analytics/analytics';
 
 export const recipeApi = {
   getAll: async (): Promise<Recipe[]> => {
@@ -15,7 +16,9 @@ export const recipeApi = {
 
   create: async (data: CreateRecipeDTO): Promise<Recipe> => {
     const response = await apiClient.post('/recipes', data);
-    return response.data.data;
+    const recipe: Recipe = response.data.data;
+    analyticsEvents.recipeCreated({ id: recipe?.id, isProduct: recipe?.isProduct ?? data.isProduct, ingredients: recipe?.ingredients });
+    return recipe;
   },
 
   update: async (id: string, data: Partial<CreateRecipeDTO>): Promise<Recipe> => {

@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { apiClient } from './client';
 import { tokenStorage } from '../storage/tokenStorage';
 import { accountEngagementStorage } from '../storage/accountEngagementStorage';
+import { analyticsEvents } from '../analytics/analytics';
 
 export type PremiumPlatform = 'ios' | 'android' | 'manual' | 'card' | 'pix';
 export type PlanTier = 'free' | 'premium' | 'master';
@@ -41,11 +42,16 @@ const normalizeUser = (raw: any): AuthUser => ({
 export interface SocialSession { user: AuthUser; isNew: boolean; linkRequired?: false }
 export type SocialLoginResult = SocialSession | { linkRequired: true; pendingToken: string; canLinkExisting: boolean };
 
+// Provedor do último login social, para o cadastro concluído em /auth/social/complete.
+let lastSocialProvider: SocialProvider = 'apple';
+
 const saveSocialSession = async (data: any): Promise<SocialSession> => {
   const normalized = normalizeUser(data.user);
   await tokenStorage.saveToken(data.token);
   await tokenStorage.saveUser(normalized);
   if (data.isNew) await accountEngagementStorage.markAccountCreated();
+  if (data.isNew) analyticsEvents.signUp(lastSocialProvider);
+  else analyticsEvents.login(lastSocialProvider);
   return { user: normalized, isNew: Boolean(data.isNew) };
 };
 
@@ -58,6 +64,7 @@ export const authApi = {
     await tokenStorage.saveToken(token);
     await tokenStorage.saveUser(normalized);
     await accountEngagementStorage.markAccountCreated();
+    analyticsEvents.signUp('email');
     return normalized;
   },
 
@@ -67,6 +74,7 @@ export const authApi = {
     const normalized = normalizeUser(user);
     await tokenStorage.saveToken(token);
     await tokenStorage.saveUser(normalized);
+    analyticsEvents.login('email');
     return normalized;
   },
 
@@ -80,6 +88,7 @@ export const authApi = {
     idToken: string,
     options?: { nonce?: string; displayName?: string | null },
   ): Promise<SocialLoginResult> => {
+    lastSocialProvider = provider;
     const platform = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web';
     const response = await apiClient.post('/auth/social', {
       provider,

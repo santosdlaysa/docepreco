@@ -24,10 +24,13 @@ import {
 import { initializeNotifications, onAppForeground } from './src/presentation/utils/notifications';
 import { configureRevenueCat } from './src/data/premium/revenueCat';
 import { initUxCam } from './src/presentation/utils/uxcam';
+import { initAnalytics } from './src/data/analytics/analytics';
 
 configureRevenueCat();
 
 initUxCam();
+
+void initAnalytics();
 
 function App() {
   const [fontsLoaded, fontError] = useFonts({

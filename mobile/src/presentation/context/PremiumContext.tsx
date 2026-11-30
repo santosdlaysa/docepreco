@@ -6,6 +6,7 @@ import { impersonationStorage } from '../../data/storage/impersonationStorage';
 import { isDemoMode, loadDemoMode } from '../../data/demo/demoMode';
 import { getActiveEntitlements, getActiveEntitlementExpiration, getActiveEntitlementTier, isRevenueCatConfigured } from '../../data/premium/revenueCat';
 import { ADMIN_EMAIL } from '../../data/api/adminApi';
+import { analytics } from '../../data/analytics/analytics';
 
 interface PremiumContextData {
   isPremium: boolean;
@@ -159,6 +160,23 @@ export const PremiumProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [loadFromStorage, syncIfNeeded]);
 
   const tier = activeTier(user);
+
+  // Analytics: associa os eventos ao ID interno da conta (nunca e-mail/telefone)
+  // e mantém o plano atual como propriedade do usuário. Demo e "ver como
+  // empresa" ficam anônimos para não misturar dados de outra conta.
+  const analyticsUserId = user?.id ?? null;
+  const analyticsPlan = user ? (user.email === ADMIN_EMAIL ? 'admin' : tier) : null;
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const anonymous = !analyticsUserId || analyticsUserId === 'demo' || isDemoMode()
+        || await impersonationStorage.isActive().catch(() => false);
+      if (!active) return;
+      analytics.identify(anonymous ? null : analyticsUserId, { plan_tier: anonymous ? null : analyticsPlan });
+    })();
+    return () => { active = false; };
+  }, [analyticsUserId, analyticsPlan]);
+
   const isInTrial = tier === 'premium' && user?.trial_used_at !== null;
   const value: PremiumContextData = {
     isPremium: isActive(user),

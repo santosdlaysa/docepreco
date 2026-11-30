@@ -69,8 +69,15 @@ export const PrivacyPolicyScreen: React.FC = () => {
         <Section title="6. Cookies e Tecnologias Semelhantes">
           <Text style={styles.body}>
             O aplicativo pode utilizar tecnologias de armazenamento local (como AsyncStorage)
-            para manter sua sessao ativa e salvar preferencias. Nao utilizamos cookies de
-            rastreamento de terceiros.
+            para manter sua sessao ativa e salvar preferencias.
+          </Text>
+          <Text style={styles.body}>
+            Para entender como o app é usado e melhorá-lo, utilizamos o Google Analytics para
+            Firebase, que registra telas acessadas e ações como cadastro, criação de receitas,
+            vendas e assinaturas, associadas a um identificador interno da conta. Não enviamos
+            e-mail, telefone, nome ou conteúdo das suas receitas. Os anúncios exibidos pelo Google
+            AdMob seguem as escolhas feitas no aviso de consentimento de anúncios. Você pode
+            desativar as estatísticas de uso a qualquer momento em Perfil → Estatísticas de uso.
           </Text>
         </Section>
 

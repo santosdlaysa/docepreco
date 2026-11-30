@@ -78,6 +78,19 @@ import { colors } from '../theme/colors';
 import { setDemoMode, loadDemoMode } from '../../data/demo/demoMode';
 import { identifyRevenueCatUser, logoutRevenueCatUser, setRevenueCatLocationAttributes } from '../../data/premium/revenueCat';
 import { registerPushToken } from '../utils/notifications';
+import { analytics } from '../../data/analytics/analytics';
+import { NavigationState, PartialState } from '@react-navigation/native';
+
+/** Nome da rota ativa mais profunda (ex.: Main → Recipes). */
+function activeRouteName(state: NavigationState | PartialState<NavigationState> | undefined): string | undefined {
+  let current: any = state;
+  while (current?.routes?.length) {
+    const route = current.routes[current.index ?? current.routes.length - 1];
+    if (!route?.state) return route?.name;
+    current = route.state;
+  }
+  return undefined;
+}
 import * as Notifications from 'expo-notifications';
 import { requestAdConsent } from '../ads';
 import { initializeMobileAds } from '../ads/initMobileAds';
@@ -339,6 +352,20 @@ export function AppNavigator() {
     initializeMobileAds();
     requestAdConsent();
   }, []);
+
+  // Telas fora do NavigationContainer (onboarding, login, cadastro…). As telas
+  // dentro dele são registradas pelo onReady/onStateChange.
+  useEffect(() => {
+    const outside: Partial<Record<typeof authState, string>> = {
+      onboarding: 'Onboarding',
+      premiumAd: 'PremiumAd',
+      beginnerGuide: 'BeginnerGuide',
+    };
+    const name = authState === 'auth'
+      ? (showForgotPassword ? 'ForgotPassword' : showRegister ? 'Register' : 'Login')
+      : outside[authState];
+    if (name) analytics.screen(name);
+  }, [authState, showRegister, showForgotPassword]);
 
   useEffect(() => {
     (async () => {
@@ -633,7 +660,7 @@ export function AppNavigator() {
   if (authState === 'beginnerGuide') {
     return (
       <AuthContext.Provider value={{ logout, deleteAccount, goToRegister, companyName, isDemoMode: demoMode, companyLogo, setCompanyLogo: handleSetCompanyLogo, impersonatedCompany, startImpersonation, stopImpersonation }}>
-        <NavigationContainer>
+        <NavigationContainer onStateChange={(state) => analytics.screen(activeRouteName(state))}>
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="BeginnerGuide">
               {() => (
@@ -686,7 +713,9 @@ export function AppNavigator() {
       <NavigationContainer
         key={sessionKey}
         ref={navigationRef}
+        onStateChange={(state) => analytics.screen(activeRouteName(state))}
         onReady={() => {
+          analytics.screen(navigationRef.current?.getCurrentRoute()?.name);
           if (pendingSalesLink.current) {
             pendingPaywall.current = false;
             openTodaySales();

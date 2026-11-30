@@ -1,5 +1,5 @@
 import { colors } from '../theme/colors';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -24,6 +24,7 @@ import { useToast } from '../context/ToastContext';
 import { usePremium } from '../context/PremiumContext';
 import { pixApi, LEGACY_MONTHLY_CENTS, PixSubscription } from '../../data/api/pixApi';
 import { planConfigApi, PixPlanConfig } from '../../data/api/planConfigApi';
+import { analyticsEvents, PlanInfo } from '../../data/analytics/analytics';
 import { useTranslation } from 'react-i18next';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList, 'PixPayment'>;
@@ -141,6 +142,9 @@ export const PixPaymentScreen: React.FC = () => {
   // Master é só mensal — sem aba anual.
   const showAnnual = !isMaster;
   const plan = selectedPlan === 'annual' && showAnnual ? annualPlan : monthlyPlan;
+  // Plano atual para o evento de assinatura confirmada (lido dentro dos pollings)
+  const analyticsPlan = useRef<PlanInfo>({ tier, period: 'monthly', method: 'pix' });
+  analyticsPlan.current = { tier, period: isUpgrade ? 'upgrade' : selectedPlan, method: 'pix' };
 
   // Check if there's already a pending request
   useEffect(() => {
@@ -311,6 +315,7 @@ export const PixPaymentScreen: React.FC = () => {
       const sub = await pixApi.getSubscription();
       if (sub) setSubscription(sub);
       if (sub?.status === 'authorized') {
+        analyticsEvents.subscriptionConfirmed({ ...analyticsPlan.current, method: 'pix_automatic' }, `pix_automatic:${sub.id}`);
         showToast('Renovação automática ativada! 🎉', 'success');
         await refresh();
         setSubWaiting(false);
@@ -362,6 +367,7 @@ export const PixPaymentScreen: React.FC = () => {
     try {
       const status = await pixApi.getStatus();
       if (status?.status === 'approved') {
+        analyticsEvents.subscriptionConfirmed(analyticsPlan.current, `pix:${status.id}`);
         showToast(t('pix.approved'), 'success');
         await refresh();
         navigation.goBack();
@@ -390,6 +396,7 @@ export const PixPaymentScreen: React.FC = () => {
         const status = await pixApi.getStatus();
         if (status?.status === 'approved') {
           clearInterval(interval);
+          analyticsEvents.subscriptionConfirmed(analyticsPlan.current, `pix:${status.id}`);
           showToast(t('pix.approved'), 'success');
           await refresh();
           navigation.goBack();
@@ -413,6 +420,7 @@ export const PixPaymentScreen: React.FC = () => {
           clearInterval(interval);
           setSubscription(sub);
           setSubWaiting(false);
+          analyticsEvents.subscriptionConfirmed({ ...analyticsPlan.current, method: 'pix_automatic' }, `pix_automatic:${sub.id}`);
           showToast('Renovação automática ativada! 🎉', 'success');
           await refresh();
         }

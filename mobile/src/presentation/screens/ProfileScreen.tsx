@@ -18,6 +18,7 @@ import { recipeApi } from '../../data/api/recipeApi';
 import { saleApi } from '../../data/api/saleApi';
 import { accountEngagementStorage } from '../../data/storage/accountEngagementStorage';
 import { getNotificationsEnabled, setNotificationsEnabled } from '../utils/notifications';
+import { getAnalyticsEnabled, setAnalyticsEnabled } from '../../data/analytics/analytics';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '../../context/CurrencyContext';
 import { CURRENCY_INFO } from '../utils/currency';
@@ -45,6 +46,7 @@ export const ProfileScreen: React.FC = () => {
   const { unitSystem } = useUnitSystem();
   const [user, setUser] = useState<{ companyName: string; email: string; phone?: string | null; instagramHandle?: string | null } | null>(null);
   const [notificationsOn, setNotificationsOn] = useState(true);
+  const [analyticsOn, setAnalyticsOn] = useState(true);
   const [companyNameInput, setCompanyNameInput] = useState('');
   const [savingCompanyName, setSavingCompanyName] = useState(false);
   const [instagramInput, setInstagramInput] = useState('');
@@ -69,7 +71,7 @@ export const ProfileScreen: React.FC = () => {
 
   useEffect(() => {
     tokenStorage.getUser().then((u) => { setUser(u); setCompanyNameInput(u?.companyName || ''); setInstagramInput(u?.instagramHandle || ''); setPhoneInput(u?.phone || ''); });
-    void refresh(); getNotificationsEnabled().then(setNotificationsOn);
+    void refresh(); getNotificationsEnabled().then(setNotificationsOn); getAnalyticsEnabled().then(setAnalyticsOn);
   }, []);
 
   const premiumUntilLabel = premiumUntil ? new Date(premiumUntil).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) : null;
@@ -412,6 +414,15 @@ export const ProfileScreen: React.FC = () => {
               <View style={{ flex: 1 }}><Text style={st.growB}>Notificações</Text></View>
               <Switch value={notificationsOn} onValueChange={(v) => { setNotificationsOn(v); void setNotificationsEnabled(v); }}
                 trackColor={{ false: INK3, true: colors.greenBg }} thumbColor={notificationsOn ? GREEN : '#f4f3f4'} />
+            </View>
+            <View style={[st.grow, { borderTopWidth: 1, borderTopColor: LINE }]}>
+              <View style={[st.gi, { backgroundColor: colors.blueBg }]}><Ionicons name="stats-chart-outline" size={18} color={colors.blue} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={st.growB}>Estatísticas de uso</Text>
+                <Text style={{ fontSize: 12, color: INK3, marginTop: 2 }}>Dados de uso, sem e-mail ou telefone, para melhorar o app</Text>
+              </View>
+              <Switch value={analyticsOn} onValueChange={(v) => { setAnalyticsOn(v); void setAnalyticsEnabled(v); }}
+                trackColor={{ false: INK3, true: colors.greenBg }} thumbColor={analyticsOn ? GREEN : '#f4f3f4'} />
             </View>
           </View>
 
