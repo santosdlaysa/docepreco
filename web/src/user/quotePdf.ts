@@ -84,7 +84,7 @@ export function printRecipeQuote(
     <div style="display:flex;align-items:center">
       ${logoHtml}
       <div>
-        <div class="brand">DocePreço</div>
+        <div class="brand">Doce Preço</div>
         ${companyName ? `<div class="company">${esc(companyName)}</div>` : ''}
         ${pdf?.companySlogan ? `<div class="company" style="font-style:italic">${esc(pdf.companySlogan)}</div>` : ''}
         <div class="date">${esc(tr('pdfGeneratedOn', { date: dateLabel }))}</div>

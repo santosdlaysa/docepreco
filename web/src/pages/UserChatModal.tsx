@@ -18,7 +18,7 @@ export function parseSubscribeCta(message: string): { text: string; cta: 'premiu
   return { text: message.replace(SUBSCRIBE_CTA_RE, '').trim(), cta };
 }
 
-const SUBSCRIBE_PRESET = 'Oi! 💖 Que tal desbloquear todos os recursos do DocePreço? É só tocar no botão abaixo para assinar:\n[[assinar]]';
+const SUBSCRIBE_PRESET = 'Oi! 💖 Que tal desbloquear todos os recursos do Doce Preço? É só tocar no botão abaixo para assinar:\n[[assinar]]';
 
 // Chat interno (mesmo backend do Suporte Chat), estilo WhatsApp, aberto direto na conversa do usuário.
 export function UserChatModal({ userId, userName, userEmail, onClose, onError }: {

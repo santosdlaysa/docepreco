@@ -1086,7 +1086,7 @@ export function LojaPage() {
 
           <div className="mt-12 flex items-center justify-center gap-1 opacity-40">
             <span className="text-[11px] text-gray-400">Criado com</span>
-            <span className="text-[11px] font-bold text-[#EA4B92]">DocePreço</span>
+            <span className="text-[11px] font-bold text-[#EA4B92]">Doce Preço</span>
           </div>
         </div>
 
@@ -1404,7 +1404,7 @@ export function LojaPage() {
                 <span className="text-sm text-gray-500">Taxa de entrega</span>
                 <span className="text-sm text-gray-700">{fmt(appliedFee)}</span>
               </div>
-              {form.paymentMethod === 'mercadopago' && <div className="py-3 text-sm"><div className="flex justify-between"><span>Taxa de serviço DocePreço</span><span>{fmt(serviceFeeCents / 100)}</span></div><p className="text-xs text-gray-500 mt-1">Valor destinado à plataforma pelo serviço do checkout online.</p></div>}
+              {form.paymentMethod === 'mercadopago' && <div className="py-3 text-sm"><div className="flex justify-between"><span>Taxa de serviço Doce Preço</span><span>{fmt(serviceFeeCents / 100)}</span></div><p className="text-xs text-gray-500 mt-1">Valor destinado à plataforma pelo serviço do checkout online.</p></div>}
               <div className="flex justify-between items-center py-3">
                 <span className="text-sm font-bold text-gray-700">Total</span>
                 <span className="text-[#EA4B92] font-bold text-lg">{fmt(totalPrice)}</span>
@@ -1600,7 +1600,7 @@ export function LojaPage() {
       summary,
       '',
       `Taxa de entrega: ${fmt(summaryFee)}`,
-      ...(orderServiceFeeCents ? [`Taxa de serviço DocePreço: ${fmt(orderServiceFeeCents / 100)}`] : []),
+      ...(orderServiceFeeCents ? [`Taxa de serviço Doce Preço: ${fmt(orderServiceFeeCents / 100)}`] : []),
       `*Total: ${fmt(summaryTotal)}*`,
       '',
       `Nome: ${form.clientName}`,
@@ -1647,7 +1647,7 @@ export function LojaPage() {
         {onlineOrder && <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5 space-y-3">
           <h2 className="font-bold">Pagamento online</h2>
           <p>{paymentStatus === 'approved' ? 'Pagamento aprovado pelo Mercado Pago. ✅' : paymentStatus === 'refunded' ? 'Pagamento estornado.' : paymentStatus === 'charged_back' ? 'Pagamento contestado. Entre em contato com a loja.' : paymentExpired ? 'Prazo do pagamento encerrado. Consulte a loja antes de fazer outro pedido.' : pix ? 'Pague com o PIX abaixo — a confirmação aparece aqui sozinha em segundos. Se preferir cartão, use o botão.' : 'Gere o PIX ou pague com cartão. A confirmação aparece aqui automaticamente.'}</p>
-          <p className="text-sm">Taxa de serviço DocePreço: {fmt(orderServiceFeeCents / 100)} (já incluída no total)</p>
+          <p className="text-sm">Taxa de serviço Doce Preço: {fmt(orderServiceFeeCents / 100)} (já incluída no total)</p>
           {paymentStatus === 'pending' && !paymentExpired && !cancelledStatus && <div className="flex flex-wrap gap-3">
             {!pix && <button disabled={submitting} className="bg-blue-700 text-white rounded-xl px-4 py-3" onClick={() => void fetchOnlinePix()}>Gerar PIX</button>}
             <button disabled={submitting} className={pix ? 'border border-blue-700 text-blue-700 rounded-xl px-4 py-3 bg-white' : 'bg-blue-700 text-white rounded-xl px-4 py-3'} onClick={async () => {
@@ -1874,7 +1874,7 @@ export function LojaPage() {
         </Link>
 
         <p className="text-center text-[11px] text-gray-300 pb-2">
-          Criado com <span className="text-[#EA4B92] font-semibold">DocePreço</span>
+          Criado com <span className="text-[#EA4B92] font-semibold">Doce Preço</span>
         </p>
       </div>
     </div>

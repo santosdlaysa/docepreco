@@ -216,10 +216,10 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
           <a
             href="#inicio"
-            aria-label="DocePreço, voltar ao início"
+            aria-label="Doce Preço, voltar ao início"
             className="flex items-center"
           >
-            <img src={brandLogo} alt="DocePreço" className="h-16 w-auto sm:h-20" />
+            <img src={brandLogo} alt="Doce Preço" className="h-16 w-auto sm:h-20" />
           </a>
           <nav
             aria-label="Navegação principal"
@@ -323,7 +323,7 @@ export function LandingPage() {
               <div className="absolute bottom-7 left-1/2 h-28 w-3/4 -translate-x-1/2 rounded-full bg-primary-400/30 blur-3xl" />
               <img
                 src="/app-preview.png"
-                alt="Prévia das telas do aplicativo DocePreço"
+                alt="Prévia das telas do aplicativo Doce Preço"
                 fetchPriority="high"
                 className="relative mx-auto max-h-[390px] w-auto max-w-[95%] object-contain drop-shadow-[0_25px_30px_rgba(80,34,66,0.2)] sm:max-h-[520px]"
               />
@@ -345,7 +345,7 @@ export function LandingPage() {
           </div>
         </section>
         <section
-          aria-label="Benefícios do DocePreço"
+          aria-label="Benefícios do Doce Preço"
           className="border-b border-gray-200/70 py-8 dark:border-gray-800"
         >
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-10 gap-y-4 px-5 text-center text-sm font-semibold text-gray-700 dark:text-gray-300 sm:justify-between sm:px-8">
@@ -385,7 +385,7 @@ export function LandingPage() {
                 </h2>
               </div>
               <p className="max-w-xl text-lg leading-relaxed text-gray-600 dark:text-gray-300">
-                O DocePreço acompanha o caminho inteiro: você entende o custo,
+                O Doce Preço acompanha o caminho inteiro: você entende o custo,
                 define o preço, organiza os pedidos e acompanha o resultado.
               </p>
             </div>
@@ -496,7 +496,7 @@ export function LandingPage() {
                   <img
                     key={currentScreen.image}
                     src={currentScreen.image}
-                    alt={`Tela de ${currentScreen.title} do aplicativo DocePreço`}
+                    alt={`Tela de ${currentScreen.title} do aplicativo Doce Preço`}
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -528,7 +528,7 @@ export function LandingPage() {
             </div>
             <div className="rounded-[2rem] bg-gray-950 p-8 text-white dark:bg-primary-950 sm:p-12">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary-300">
-                Com DocePreço
+                Com Doce Preço
               </p>
               <h2 className="mt-5 text-3xl font-black tracking-tight">
                 Cada decisão tem contexto.
@@ -593,7 +593,7 @@ export function LandingPage() {
                 href="#baixar"
                 className="mt-10 inline-flex items-center gap-2 font-bold text-primary-200 hover:text-white"
               >
-                Conhecer o DocePreço <ArrowRight size={17} />
+                Conhecer o Doce Preço <ArrowRight size={17} />
               </a>
             </div>
             <div className="relative flex min-h-[420px] items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_50%,#aa3e83,#4a2048_55%,#241627)] p-10">
@@ -602,7 +602,7 @@ export function LandingPage() {
               <img
                 src={storeScreen}
                 loading="lazy"
-                alt="Tela da loja online no DocePreço"
+                alt="Tela da loja online no Doce Preço"
                 className="relative z-10 h-[420px] w-auto rounded-[2rem] shadow-2xl shadow-black/40"
               />
               <img
@@ -629,7 +629,7 @@ export function LandingPage() {
               </h2>
               <p className="mt-5 text-lg text-gray-600 dark:text-gray-300">
                 O plano gratuito já ajuda você a entender seus custos. Quando o
-                negócio crescer, o DocePreço cresce junto.
+                negócio crescer, o Doce Preço cresce junto.
               </p>
               <div className="mt-8 inline-flex rounded-full border border-gray-200 p-1 dark:border-gray-700">
                 <button
@@ -713,7 +713,7 @@ export function LandingPage() {
                 Seu talento merece um negócio que dá lucro.
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-base text-white/85">
-                Baixe o DocePreço e comece a organizar preços, receitas e vendas
+                Baixe o Doce Preço e comece a organizar preços, receitas e vendas
                 hoje.
               </p>
               <div className="mt-7">
@@ -728,9 +728,9 @@ export function LandingPage() {
       </main>
       <footer className="px-5 py-10 sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 border-t border-gray-200 pt-8 text-sm text-gray-500 dark:border-gray-800 sm:flex-row">
-          <img src={brandLogo} alt="DocePreço" className="h-20 w-auto" loading="lazy" />
+          <img src={brandLogo} alt="Doce Preço" className="h-20 w-auto" loading="lazy" />
           <p>
-            © {new Date().getFullYear()} DocePreço. Todos os direitos
+            © {new Date().getFullYear()} Doce Preço. Todos os direitos
             reservados.
           </p>
           <nav aria-label="Links do rodapé" className="flex gap-5">

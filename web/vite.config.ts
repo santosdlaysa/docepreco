@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: 'DocePedidos',
         short_name: 'DocePedidos',
-        description: 'Peça doces e bolos das confeitarias parceiras do DocePreço',
+        description: 'Peça doces e bolos das confeitarias parceiras do Doce Preço',
         start_url: '/lojas',
         scope: '/',
         display: 'standalone',

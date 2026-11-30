@@ -57,7 +57,7 @@ const SECTIONS: Section[] = [
     title: 'Identificação do serviço',
     content: (
       <>
-        <P>O DocePreço é uma plataforma digital de gestão e precificação para profissionais e empreendedores do setor de confeitaria.</P>
+        <P>O Doce Preço é uma plataforma digital de gestão e precificação para profissionais e empreendedores do setor de confeitaria.</P>
         <Field label="Site oficial">
           <ExternalLink href={SITE_URL}>{SITE_URL}</ExternalLink>
         </Field>
@@ -73,7 +73,7 @@ const SECTIONS: Section[] = [
     title: 'Funcionalidades do aplicativo',
     content: (
       <>
-        <P>O DocePreço disponibiliza funcionalidades que podem variar conforme o plano contratado, incluindo:</P>
+        <P>O Doce Preço disponibiliza funcionalidades que podem variar conforme o plano contratado, incluindo:</P>
         <List
           items={[
             'Cadastro de ingredientes e receitas.',
@@ -94,7 +94,7 @@ const SECTIONS: Section[] = [
     title: 'Planos e assinaturas',
     content: (
       <>
-        <P>O DocePreço disponibiliza uma modalidade gratuita e planos pagos.</P>
+        <P>O Doce Preço disponibiliza uma modalidade gratuita e planos pagos.</P>
         <div className="grid gap-3 sm:grid-cols-3">
           {[
             { name: 'Gratuito', price: 'R$ 0', desc: 'Permite utilizar funcionalidades básicas, respeitando os limites apresentados no aplicativo.' },
@@ -108,7 +108,7 @@ const SECTIONS: Section[] = [
             </div>
           ))}
         </div>
-        <P>Os valores informados são referências dos planos oferecidos diretamente pelo DocePreço e podem variar conforme a plataforma de contratação, região, tributos ou condições promocionais.</P>
+        <P>Os valores informados são referências dos planos oferecidos diretamente pelo Doce Preço e podem variar conforme a plataforma de contratação, região, tributos ou condições promocionais.</P>
         <P>O preço definitivo, a periodicidade e as condições de cobrança serão apresentados antes da confirmação da assinatura.</P>
       </>
     ),
@@ -168,7 +168,7 @@ const SECTIONS: Section[] = [
     title: 'Precisão dos cálculos',
     content: (
       <>
-        <P>O DocePreço oferece ferramentas de apoio à formação de preços e à gestão financeira.</P>
+        <P>O Doce Preço oferece ferramentas de apoio à formação de preços e à gestão financeira.</P>
         <P>Os resultados dependem das informações cadastradas pelo usuário, incluindo custos de ingredientes, embalagens, mão de obra e demais despesas.</P>
         <P>Os preços sugeridos são estimativas e não constituem garantia de lucro, faturamento ou resultado financeiro.</P>
         <P>Cabe ao usuário conferir os dados e considerar as particularidades de seu negócio antes de tomar decisões comerciais.</P>
@@ -181,7 +181,7 @@ const SECTIONS: Section[] = [
       <>
         <P>As funcionalidades de catálogo, loja online e gerenciamento de pedidos são ferramentas destinadas a auxiliar os usuários na comercialização de seus produtos.</P>
         <P>O usuário responsável pela loja deverá garantir a veracidade das informações anunciadas, os preços, a disponibilidade dos produtos, o atendimento aos consumidores e o cumprimento das obrigações legais aplicáveis.</P>
-        <P>O DocePreço atua como fornecedor da ferramenta tecnológica, não sendo automaticamente o vendedor dos produtos anunciados pelos usuários.</P>
+        <P>O Doce Preço atua como fornecedor da ferramenta tecnológica, não sendo automaticamente o vendedor dos produtos anunciados pelos usuários.</P>
       </>
     ),
   },
@@ -189,7 +189,7 @@ const SECTIONS: Section[] = [
     title: 'Privacidade e proteção de dados',
     content: (
       <>
-        <P>O DocePreço realiza o tratamento de dados pessoais necessários ao funcionamento da plataforma, conforme sua Política de Privacidade e a legislação aplicável, incluindo a Lei Geral de Proteção de Dados Pessoais (LGPD).</P>
+        <P>O Doce Preço realiza o tratamento de dados pessoais necessários ao funcionamento da plataforma, conforme sua Política de Privacidade e a legislação aplicável, incluindo a Lei Geral de Proteção de Dados Pessoais (LGPD).</P>
         <P>As informações sobre coleta, utilização, armazenamento, compartilhamento e direitos dos titulares deverão ser consultadas na Política de Privacidade disponibilizada pelo aplicativo.</P>
         <Field label="Política de Privacidade">
           <ExternalLink href={PRIVACY_URL}>{PRIVACY_URL}</ExternalLink>
@@ -201,7 +201,7 @@ const SECTIONS: Section[] = [
     title: 'Disponibilidade e atualizações',
     content: (
       <>
-        <P>O DocePreço poderá realizar atualizações, correções e melhorias para garantir o funcionamento e a segurança da plataforma.</P>
+        <P>O Doce Preço poderá realizar atualizações, correções e melhorias para garantir o funcionamento e a segurança da plataforma.</P>
         <P>Interrupções temporárias poderão ocorrer em razão de manutenção, problemas de infraestrutura ou circunstâncias externas.</P>
         <P>Alterações relevantes que afetem os direitos dos usuários serão comunicadas quando exigido pela legislação aplicável.</P>
       </>
@@ -211,7 +211,7 @@ const SECTIONS: Section[] = [
     title: 'Propriedade intelectual',
     content: (
       <>
-        <P>O nome DocePreço, sua identidade visual, códigos, interfaces e demais elementos próprios da plataforma são protegidos pela legislação de propriedade intelectual aplicável.</P>
+        <P>O nome Doce Preço, sua identidade visual, códigos, interfaces e demais elementos próprios da plataforma são protegidos pela legislação de propriedade intelectual aplicável.</P>
         <P>É proibida a reprodução, distribuição ou exploração não autorizada desses elementos.</P>
         <P>As receitas, imagens, descrições e demais conteúdos inseridos pelo usuário continuam pertencendo aos respectivos titulares.</P>
       </>
@@ -221,7 +221,7 @@ const SECTIONS: Section[] = [
     title: 'Suspensão e encerramento de contas',
     content: (
       <>
-        <P>O DocePreço poderá adotar medidas proporcionais de restrição ou suspensão de contas em situações de fraude, uso indevido, violação destes Termos ou exigência legal.</P>
+        <P>O Doce Preço poderá adotar medidas proporcionais de restrição ou suspensão de contas em situações de fraude, uso indevido, violação destes Termos ou exigência legal.</P>
         <P>Sempre que apropriado, o usuário será informado sobre a medida e poderá solicitar esclarecimentos.</P>
         <P>O encerramento da conta e o tratamento dos dados associados observarão a legislação aplicável e a Política de Privacidade.</P>
       </>
@@ -232,7 +232,7 @@ const SECTIONS: Section[] = [
     content: (
       <>
         <P>Estes Termos poderão ser atualizados para refletir mudanças legais, operacionais ou nas funcionalidades do aplicativo.</P>
-        <P>A versão vigente permanecerá disponível publicamente no site oficial do DocePreço.</P>
+        <P>A versão vigente permanecerá disponível publicamente no site oficial do Doce Preço.</P>
         <P>Quando necessário, alterações relevantes serão comunicadas aos usuários antes de sua aplicação.</P>
       </>
     ),
@@ -265,7 +265,7 @@ export function TermsPage() {
             <ArrowLeft size={18} />
             Voltar
           </Link>
-          <img src={brandLogo} alt="DocePreço" className="h-10 w-auto" />
+          <img src={brandLogo} alt="Doce Preço" className="h-10 w-auto" />
         </div>
       </header>
 
@@ -276,8 +276,8 @@ export function TermsPage() {
         </div>
 
         <div className="mb-8 space-y-3 rounded-3xl bg-white p-6 shadow-sm dark:bg-gray-800 sm:p-8">
-          <p className="font-semibold text-gray-900 dark:text-white">Bem-vindo ao DocePreço!</p>
-          <P>Estes Termos de Serviço estabelecem as condições de utilização do aplicativo DocePreço, uma plataforma digital desenvolvida para auxiliar confeiteiros, empreendedores e profissionais do setor alimentício na precificação de produtos, organização de receitas, controle de vendas e gestão de seus negócios.</P>
+          <p className="font-semibold text-gray-900 dark:text-white">Bem-vindo ao Doce Preço!</p>
+          <P>Estes Termos de Serviço estabelecem as condições de utilização do aplicativo Doce Preço, uma plataforma digital desenvolvida para auxiliar confeiteiros, empreendedores e profissionais do setor alimentício na precificação de produtos, organização de receitas, controle de vendas e gestão de seus negócios.</P>
           <P>Ao criar uma conta ou utilizar o aplicativo, o usuário declara estar ciente destes Termos de Serviço.</P>
         </div>
 
@@ -310,7 +310,7 @@ export function TermsPage() {
         </div>
 
         <p className="mt-10 text-center font-semibold text-gray-700 dark:text-gray-300">
-          DocePreço — Sua confeitaria mais organizada e lucrativa.
+          Doce Preço — Sua confeitaria mais organizada e lucrativa.
         </p>
       </main>
     </div>

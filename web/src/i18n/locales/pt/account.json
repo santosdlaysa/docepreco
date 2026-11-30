@@ -74,7 +74,7 @@
     "sections": [
       {
         "title": "Quais dados tratamos",
-        "body": "Para usar o DocePreço, tratamos os dados que você fornece e cadastra:",
+        "body": "Para usar o Doce Preço, tratamos os dados que você fornece e cadastra:",
         "bullets": [
           "Dados de cadastro: nome da confeitaria, e-mail e telefone.",
           "Dados de uso do app: ingredientes, receitas, vendas, encomendas, clientes e estoque que você registra."
@@ -163,9 +163,9 @@
     "currentPassword": "Senha atual",
     "newPassword": "Nova senha",
     "help": "Ajuda e sugestões",
-    "whatsappMessage": "Olá! Sou {{name}} e preciso de ajuda com o DocePreço.",
+    "whatsappMessage": "Olá! Sou {{name}} e preciso de ajuda com o Doce Preço.",
     "whatsapp": "Falar no WhatsApp",
-    "suggestionPlaceholder": "Tem uma ideia para melhorar o DocePreço? Conta pra gente!",
+    "suggestionPlaceholder": "Tem uma ideia para melhorar o Doce Preço? Conta pra gente!",
     "sending": "Enviando...",
     "sendSuggestion": "Enviar sugestão",
     "deleteTitle": "Excluir conta",
@@ -295,7 +295,7 @@
       "invalid": "Cancelada"
     },
     "loadError": "Não foi possível carregar suas indicações. Tente novamente.",
-    "shareMessage": "🧁 Eu uso o DocePreço para precificar meus doces e está me ajudando demais!\n\nCrie sua conta com meu código de indicação *{{code}}*: {{link}} 💖",
+    "shareMessage": "🧁 Eu uso o Doce Preço para precificar meus doces e está me ajudando demais!\n\nCrie sua conta com meu código de indicação *{{code}}*: {{link}} 💖",
     "copyError": "Não foi possível copiar.",
     "title": "Indique e ganhe",
     "subtitle": "Convide amigas confeiteiras e ganhe dias grátis",
@@ -322,7 +322,7 @@
     "createError": "Erro ao criar anúncio.",
     "copyError": "Não foi possível copiar.",
     "title": "Anunciar no app",
-    "subtitle": "Divulgue sua confeitaria no carrossel do DocePreço",
+    "subtitle": "Divulgue sua confeitaria no carrossel do Doce Preço",
     "paused": "A venda de anúncios está pausada no momento. Volte em breve!",
     "payToPublish": "Pague o PIX para publicar ({{price}})",
     "qrAlt": "QR Code PIX",
@@ -344,11 +344,11 @@
   },
   "support": {
     "imageTooLarge": "Imagem muito grande (máx. 3 MB).",
-    "title": "Suporte DocePreço",
+    "title": "Suporte Doce Preço",
     "subtitle": "Fale com a nossa equipe",
-    "whatsappMessage": "Olá! Preciso de ajuda com o DocePreço.",
+    "whatsappMessage": "Olá! Preciso de ajuda com o Doce Preço.",
     "whatsapp": "WhatsApp",
-    "empty": "Precisa de ajuda? Envie sua mensagem que a equipe do DocePreço responde por aqui.",
+    "empty": "Precisa de ajuda? Envie sua mensagem que a equipe do Doce Preço responde por aqui.",
     "subscribeMaster": "Assinar Master",
     "subscribeNow": "Assinar agora",
     "removeImage": "Remover imagem",

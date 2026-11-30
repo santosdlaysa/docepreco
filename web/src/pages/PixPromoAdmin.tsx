@@ -48,8 +48,8 @@ export function PixPromoAdmin({ toast }: { toast: ToastFn }) {
         const pct = p.discountPercent || 10;
         setPush(prev => ({
           ...prev,
-          title: `🖤 ${p.title || 'Black Friday'} DocePreço: ${pct}% OFF`,
-          body: `Assine com ${pct}% de desconto pagando no PIX! Precifique, venda e lucre mais com o DocePreço. Oferta por tempo limitado ⏳`,
+          title: `🖤 ${p.title || 'Black Friday'} Doce Preço: ${pct}% OFF`,
+          body: `Assine com ${pct}% de desconto pagando no PIX! Precifique, venda e lucre mais com o Doce Preço. Oferta por tempo limitado ⏳`,
         }));
       })
       .catch(e => toast.error((e as Error).message));

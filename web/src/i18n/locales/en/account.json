@@ -74,7 +74,7 @@
     "sections": [
       {
         "title": "What data we process",
-        "body": "To use DocePreço, we process the data you provide and register:",
+        "body": "To use Doce Preço, we process the data you provide and register:",
         "bullets": [
           "Account data: bakery name, email and phone.",
           "App usage data: ingredients, recipes, sales, orders, customers and inventory you record."
@@ -163,9 +163,9 @@
     "currentPassword": "Current password",
     "newPassword": "New password",
     "help": "Help and suggestions",
-    "whatsappMessage": "Hi! I'm {{name}} and I need help with DocePreço.",
+    "whatsappMessage": "Hi! I'm {{name}} and I need help with Doce Preço.",
     "whatsapp": "Chat on WhatsApp",
-    "suggestionPlaceholder": "Have an idea to improve DocePreço? Tell us!",
+    "suggestionPlaceholder": "Have an idea to improve Doce Preço? Tell us!",
     "sending": "Sending...",
     "sendSuggestion": "Send suggestion",
     "deleteTitle": "Delete account",
@@ -251,7 +251,7 @@
   },
   "prefs": {
     "title": "Currency, units and language",
-    "currencyHint": "Only changes how amounts are shown in this browser. DocePreço plans and payments stay in Brazilian reais.",
+    "currencyHint": "Only changes how amounts are shown in this browser. Doce Preço plans and payments stay in Brazilian reais.",
     "metric": "Metric",
     "metricHint": "g, kg, ml, l",
     "imperial": "Imperial",
@@ -295,7 +295,7 @@
       "invalid": "Cancelled"
     },
     "loadError": "Couldn't load your referrals. Please try again.",
-    "shareMessage": "🧁 I use DocePreço to price my sweets and it's helping me so much!\n\nCreate your account with my referral code *{{code}}*: {{link}} 💖",
+    "shareMessage": "🧁 I use Doce Preço to price my sweets and it's helping me so much!\n\nCreate your account with my referral code *{{code}}*: {{link}} 💖",
     "copyError": "Couldn't copy.",
     "title": "Refer & earn",
     "subtitle": "Invite fellow bakers and earn free days",
@@ -322,7 +322,7 @@
     "createError": "Error creating the ad.",
     "copyError": "Couldn't copy.",
     "title": "Advertise in the app",
-    "subtitle": "Promote your bakery in DocePreço's carousel",
+    "subtitle": "Promote your bakery in Doce Preço's carousel",
     "paused": "Ad sales are paused right now. Check back soon!",
     "payToPublish": "Pay the PIX to publish ({{price}})",
     "qrAlt": "PIX QR code",
@@ -344,11 +344,11 @@
   },
   "support": {
     "imageTooLarge": "Image too large (max. 3 MB).",
-    "title": "DocePreço Support",
+    "title": "Doce Preço Support",
     "subtitle": "Talk to our team",
-    "whatsappMessage": "Hi! I need help with DocePreço.",
+    "whatsappMessage": "Hi! I need help with Doce Preço.",
     "whatsapp": "WhatsApp",
-    "empty": "Need help? Send your message and the DocePreço team will reply here.",
+    "empty": "Need help? Send your message and the Doce Preço team will reply here.",
     "subscribeMaster": "Subscribe to Master",
     "subscribeNow": "Subscribe now",
     "removeImage": "Remove image",

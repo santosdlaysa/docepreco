@@ -110,7 +110,7 @@ function UserModal({
   const [grantingTrial, setGrantingTrial] = useState(false);
   const [trialDays, setTrialDays] = useState('3');
   const [notifTitle, setNotifTitle] = useState('Presente especial para você!');
-  const [notifBody, setNotifBody] = useState('Você ganhou dias grátis de acesso ao DocePreço! Aproveite todos os recursos exclusivos.');
+  const [notifBody, setNotifBody] = useState('Você ganhou dias grátis de acesso ao Doce Preço! Aproveite todos os recursos exclusivos.');
   const [newPassword, setNewPassword] = useState('');
   const [resettingPassword, setResettingPassword] = useState(false);
   const [premiumHistory, setPremiumHistory] = useState<PremiumEvent[]>([]);

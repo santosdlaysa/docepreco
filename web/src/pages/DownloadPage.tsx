@@ -21,7 +21,7 @@ export function DownloadPage() {
           </div>
 
           {/* Title */}
-          <h1 className="text-3xl sm:text-4xl font-black text-gray-900 mb-2">DocePreço</h1>
+          <h1 className="text-3xl sm:text-4xl font-black text-gray-900 mb-2">Doce Preço</h1>
           <p className="text-gray-500 mb-8">Baixe o app e comece a lucrar com seus doces</p>
 
           {/* Divider */}

@@ -117,8 +117,8 @@
     "recent": "Recent sales",
     "noRecent": "No recent sales.",
     "thanksTitle": "Thanks for your rating!",
-    "thanksSub": "Your answer was recorded and helps us improve DocePreço.",
-    "surveyTitle": "How is your experience with DocePreço?",
+    "thanksSub": "Your answer was recorded and helps us improve Doce Preço.",
+    "surveyTitle": "How is your experience with Doce Preço?",
     "surveyHint": "Pick an option to rate your experience.",
     "rating1": "Very bad",
     "rating2": "Bad",
@@ -129,7 +129,7 @@
     "sendRating": "Send rating",
     "new": "new",
     "pdf": {
-      "title": "DocePreço Report",
+      "title": "Doce Preço Report",
       "generatedAt": "Generated on {{date}}",
       "monthRevenue": "Revenue this month",
       "vsPrev": "{{value}}% vs last month",
@@ -146,7 +146,7 @@
       "units": "{{count}} units",
       "byPayment": "Sales by payment method",
       "colPayment": "Payment method",
-      "footer": "DocePreço · report generated automatically"
+      "footer": "Doce Preço · report generated automatically"
     }
   },
   "tips": {

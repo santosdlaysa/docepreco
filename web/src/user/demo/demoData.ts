@@ -228,7 +228,7 @@ export function createDemoDb(): DemoDb {
     supportMessages: [
       {
         id: 'demo-msg-1', userId: 'demo-user', senderType: 'admin', imageUrl: null, readAt: now, createdAt: at(-1),
-        message: 'Oi! 👋 Este é o chat de suporte do DocePreço. Na demonstração as mensagens não são enviadas — crie sua conta grátis para falar com a gente.',
+        message: 'Oi! 👋 Este é o chat de suporte do Doce Preço. Na demonstração as mensagens não são enviadas — crie sua conta grátis para falar com a gente.',
       },
     ],
     priceHistory: [

@@ -4,7 +4,7 @@
 
   <!-- Header -->
   <rect width="360" height="60" fill="#EA4B92"/>
-  <text x="180" y="40" font-size="24" font-weight="bold" fill="white" text-anchor="middle">DocePreço</text>
+  <text x="180" y="40" font-size="24" font-weight="bold" fill="white" text-anchor="middle">Doce Preço</text>
 
   <!-- Stats Cards -->
   <g id="stats">

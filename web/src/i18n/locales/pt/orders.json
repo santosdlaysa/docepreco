@@ -1,6 +1,6 @@
 {
   "production": {
-    "shoppingTitle": "DocePreço — Lista de compras",
+    "shoppingTitle": "Doce Preço — Lista de compras",
     "periodRange": "{{start}} a {{end}}",
     "shoppingWarning": "Atenção: cálculo parcial ou estoque a conferir.",
     "unitShort": "un",

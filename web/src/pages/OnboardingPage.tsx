@@ -242,7 +242,7 @@ export function OnboardingPage({ toast }: Props) {
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">Título</label>
                 <input className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 focus:border-primary-400 focus:ring-1 focus:ring-primary-400 outline-none"
-                  value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Bem-vindo ao DocePreço!" />
+                  value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Bem-vindo ao Doce Preço!" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">Descrição</label>

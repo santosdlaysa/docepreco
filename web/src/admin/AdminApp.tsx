@@ -360,7 +360,7 @@ export default function AdminApp() {
             <Cake size={18} className="text-white" />
           </div>
           <div>
-            <p className="font-bold text-gray-900 dark:text-white text-sm tracking-tight">DocePreço</p>
+            <p className="font-bold text-gray-900 dark:text-white text-sm tracking-tight">Doce Preço</p>
             <p className="text-[11px] text-gray-400 font-medium">Painel Admin</p>
           </div>
         </div>
@@ -446,7 +446,7 @@ export default function AdminApp() {
             <div className="w-7 h-7 rounded-md bg-primary-500 flex items-center justify-center">
               <Cake size={14} className="text-white" />
             </div>
-            <p className="font-bold text-gray-900 dark:text-white text-sm">DocePreço</p>
+            <p className="font-bold text-gray-900 dark:text-white text-sm">Doce Preço</p>
           </div>
           <ThemeToggle dark={dark} toggle={toggleDark} />
           <NotificationBell />

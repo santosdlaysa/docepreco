@@ -39,7 +39,7 @@ export function LoginPage({ onLogin }: Props) {
           <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center mb-3 shadow-md">
             <Cake size={28} className="text-white" />
           </div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">DocePreço Admin</h1>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">Doce Preço Admin</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Acesso restrito</p>
         </div>
 

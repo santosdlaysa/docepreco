@@ -117,8 +117,8 @@
     "recent": "Vendas recentes",
     "noRecent": "Nenhuma venda recente.",
     "thanksTitle": "Obrigado pela sua avaliação!",
-    "thanksSub": "Sua resposta foi registrada e ajuda a melhorar o DocePreço.",
-    "surveyTitle": "Como está sua experiência com o DocePreço?",
+    "thanksSub": "Sua resposta foi registrada e ajuda a melhorar o Doce Preço.",
+    "surveyTitle": "Como está sua experiência com o Doce Preço?",
     "surveyHint": "Escolha uma opção para avaliar sua experiência.",
     "rating1": "Muito ruim",
     "rating2": "Ruim",
@@ -129,7 +129,7 @@
     "sendRating": "Enviar avaliação",
     "new": "novo",
     "pdf": {
-      "title": "Relatório DocePreço",
+      "title": "Relatório Doce Preço",
       "generatedAt": "Gerado em {{date}}",
       "monthRevenue": "Faturamento do mês",
       "vsPrev": "{{value}}% vs mês anterior",
@@ -146,7 +146,7 @@
       "units": "{{count}} un",
       "byPayment": "Vendas por forma de pagamento",
       "colPayment": "Forma de pagamento",
-      "footer": "DocePreço · relatório gerado automaticamente"
+      "footer": "Doce Preço · relatório gerado automaticamente"
     }
   },
   "tips": {

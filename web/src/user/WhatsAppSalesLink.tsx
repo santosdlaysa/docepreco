@@ -34,7 +34,7 @@ export function WhatsAppSalesLink() {
     <h2 className="font-semibold text-gray-900 dark:text-white">Vendas pelo WhatsApp</h2>
     <p className="text-sm text-gray-600 dark:text-gray-300">Envie uma venda por texto, revise o resumo e confirme para registrar no aplicativo. A mensagem será interpretada por IA. Não envie dados de cartão ou informações sensíveis.</p>
     {!status && !error && <p>Consultando vínculo…</p>}
-    {status && !status.enabled && <p className="text-sm">Este recurso ainda não foi ativado pelo DocePreço.</p>}
+    {status && !status.enabled && <p className="text-sm">Este recurso ainda não foi ativado pelo Doce Preço.</p>}
     {status?.phone ? <>
       <p>Vinculado: +{status.phone}</p>
       <p className="text-sm">Exemplo: Vendi 10 brownies a R$ 8 cada, pago no Pix. Confirme usando o código enviado no resumo.</p>
