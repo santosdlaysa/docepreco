@@ -3,6 +3,19 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
+group = 'com.orgenyx.saleswidget'
+version = '1.0.0'
+
+// Módulo local: não é publicado no Maven, mas o plugin de módulos do Expo
+// exige versionName definido para configurar o componente 'release'.
+expoModule {
+  canBePublished false
+}
+
 android {
   namespace 'expo.modules.saleswidget'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
 }

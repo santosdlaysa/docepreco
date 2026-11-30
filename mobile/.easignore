@@ -5,3 +5,14 @@ web-build/
 android/.gradle/
 !google-services.json
 !GoogleService-Info.plist
+
+# Saídas e caches de build local (o EAS gera tudo de novo)
+android/app/build/
+android/build/
+android/app/.cxx/
+android/.kotlin/
+**/android/build/
+ios/Pods/
+ios/build/
+*.apk
+*.aab
