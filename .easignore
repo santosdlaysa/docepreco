@@ -1,0 +1,48 @@
+# Upload do EAS Build. O eas-cli lê este arquivo na raiz do repositório git,
+# e não em mobile/. Quando ele existe, os .gitignore deixam de valer para o upload.
+# Só o app mobile vai para a build. O GoogleService-Info.plist e o
+# google-services.json não são excluídos de propósito: o Firebase precisa deles.
+
+/*
+!/mobile
+
+# Dependências (o EAS instala tudo de novo)
+node_modules/
+
+# Saídas e caches de build local
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/android/.gradle/
+mobile/android/.kotlin/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/app/.cxx/
+mobile/android/local.properties
+mobile/modules/*/android/build/
+mobile/ios/Pods/
+mobile/ios/build/
+*.apk
+*.aab
+*.jsbundle
+*.hprof
+
+# Segredos locais (as credenciais de assinatura ficam no EAS)
+.env
+.env.*
+!.env.example
+credentials/
+credentials.json
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Outros
+mobile/sessions
+.claude/
+*.log
+.DS_Store
+Thumbs.db
