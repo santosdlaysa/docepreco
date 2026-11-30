@@ -22,20 +22,26 @@ const output = ts.transpileModule(source, { compilerOptions: { module: ts.Module
 const mod = { exports: {} };
 vm.runInNewContext(output, { exports: mod.exports, module: mod, require: id => id === '../data/agentMaterials' ? { agentMaterials } : localRequire(id) });
 const { filterAgentMaterials, AgentMaterialsPage } = mod.exports;
-assert.equal(agentMaterials.length, 91);
-assert.equal(new Set(agentMaterials.map(item => item.id)).size, 91);
+assert.equal(agentMaterials.length, 94);
+assert.equal(new Set(agentMaterials.map(item => item.id)).size, 94);
 assert.ok(agentMaterials.every(item => item.title.trim() && item.text.trim()));
-assert.equal(agentMaterials.filter(item => item.caption?.trim()).length, 14);
+assert.equal(agentMaterials.filter(item => item.caption?.trim()).length, 17);
 assert.ok(agentMaterials.filter(item => item.caption).every(item => !item.caption.includes('Visual:') && !item.caption.includes('Objetivo:')));
 assert.equal(new Set(agentMaterials.map(item => item.category)).size, 11);
 const generatedImageCount = Object.keys(reqGeneratedImages()).length;
 assert.equal(generatedImageCount, 7);
 assert.equal(agentMaterials.filter(item => item.imageUrl).length, 13 + generatedImageCount);
 function reqGeneratedImages() { return JSON.parse(fs.readFileSync(path.join(root, 'src/data/agentGeneratedImages.json'), 'utf8').replace(/^\uFEFF/, '')); }
+const missingImages = [];
 for (const item of agentMaterials.filter(item => item.imageUrl)) {
   assert.ok(item.imageAlt?.trim());
   assert.ok(item.imageUrl.startsWith('/agent-materials/') || /^\/mobile-screen-[a-z0-9-]+\.jpg$/.test(item.imageUrl));
-  const asset = fs.readFileSync(path.join(root, 'public', item.imageUrl));
+  const assetPath = path.join(root, 'public', item.imageUrl);
+  if (!fs.existsSync(assetPath)) {
+    missingImages.push(item.imageUrl);
+    continue;
+  }
+  const asset = fs.readFileSync(assetPath);
   assert.ok(asset.length > 1000, `Image must not be a placeholder: ${item.imageUrl}`);
   if (item.imageUrl.endsWith('.png')) {
     assert.equal(asset.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
@@ -51,13 +57,13 @@ for (const item of agentMaterials.filter(item => item.notification)) {
   assert.ok(item.notification.body.length <= 180);
   assert.ok(item.notification.eligibility);
 }
-assert.equal(filterAgentMaterials(agentMaterials, '   ', '').length, 91);
+assert.equal(filterAgentMaterials(agentMaterials, '   ', '').length, 94);
 assert.equal(filterAgentMaterials(agentMaterials, 'ATENDIMENTO', 'Atendimento').length, 12);
 assert.deepEqual(Array.from(filterAgentMaterials(agentMaterials, 'ATENDIMENTO', ''), item => item.id), Array.from(filterAgentMaterials(agentMaterials, 'atendimento', ''), item => item.id));
 assert.equal(filterAgentMaterials(agentMaterials, 'cobrancas', 'Cobranças').length, 6);
 assert.equal(filterAgentMaterials(agentMaterials, 'termo inexistente xyz', '').length, 0);
 assert.equal(filterAgentMaterials(agentMaterials, 'boas-vindas', 'Suporte').length, 0);
-assert.equal(filterAgentMaterials(agentMaterials, '', 'Conteúdo').length, 18);
+assert.equal(filterAgentMaterials(agentMaterials, '', 'Conteúdo').length, 21);
 const daily = agentMaterials.filter(item => item.id.startsWith('dia-2026-11-25-'));
 assert.equal(daily.length, 11);
 assert.equal(new Set(daily.map(item => item.area)).size, 8);
@@ -68,19 +74,47 @@ assert.equal(campaign.length, 6);
 assert.equal(campaign.filter(item => item.category === 'Stories').length, 3);
 assert.ok(campaign.every(item => item.imageUrl && item.caption && item.action));
 assert.ok(campaign.every(item => !item.notification));
+const carousels = agentMaterials.filter(item => item.id.startsWith('campanha-2026-11-30-'));
+assert.equal(carousels.length, 3);
+assert.equal(filterAgentMaterials(carousels, '30/11/2026', 'Conteúdo').length, 3);
+const carouselImages = carousels.flatMap(item => {
+  assert.equal(item.category, 'Conteúdos para redes sociais');
+  assert.ok(item.caption?.trim() && item.slides?.length === 3);
+  assert.ok(!item.imageUrl && !item.notification);
+  for (const [index, slide] of item.slides.entries()) {
+    assert.ok(slide.imageUrl.startsWith('/agent-materials/2026-11-30/'));
+    assert.ok(slide.imageUrl.endsWith(`/0${index + 1}.png`));
+    assert.ok(slide.imageAlt.startsWith(`Tela ${index + 1} de 3:`));
+    const asset = fs.readFileSync(path.join(root, 'public', slide.imageUrl));
+    assert.ok(asset.length > 1000);
+    assert.equal(asset.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.equal(asset.readUInt32BE(16), 1080);
+    assert.equal(asset.readUInt32BE(20), 1350);
+  }
+  return item.slides;
+});
+assert.equal(new Set(carouselImages.map(slide => slide.imageUrl)).size, 9);
+const carouselZip = '/agent-materials/2026-11-30/carrosseis-da-semana.zip';
+assert.equal(fs.readFileSync(path.join(root, 'public', carouselZip)).subarray(0, 4).toString('hex'), '504b0304');
 const html = renderToStaticMarkup(React.createElement(AgentMaterialsPage));
-assert.equal((html.match(/<article /g) || []).length, 91);
+assert.equal((html.match(/<article /g) || []).length, 94);
 assert.ok(html.includes('Materiais do time'));
 assert.ok(html.includes('agent-material-search'));
 assert.ok(html.includes('agent-material-area'));
 assert.ok(html.includes('aria-live="polite"'));
-assert.equal((html.match(/<img /g) || []).length, 13 + generatedImageCount);
+assert.equal((html.match(/<img /g) || []).length, 13 + generatedImageCount + carouselImages.length);
+assert.equal((html.match(/Telas do carrossel na ordem de publicação/g) || []).length, 3);
+assert.ok(html.includes(`href="${carouselZip}"`));
+for (const slide of carouselImages) {
+  assert.ok(html.includes(`src="${slide.imageUrl}"`));
+  assert.ok(html.includes(`href="${slide.imageUrl}"`));
+}
 assert.ok(html.includes('Categorias de materiais'));
 assert.ok(!source.includes('dangerouslySetInnerHTML'));
 const admin = fs.readFileSync(path.join(root, 'src/admin/AdminApp.tsx'), 'utf8');
 assert.ok(admin.includes("id: 'agent-materials'"));
 assert.ok(admin.includes("page === 'agent-materials' && <AgentMaterialsPage onPrepareNotification="));
-console.log('PASS: catalog, accent/case/combined filters, empty results, SSR 91 cards, accessibility labels and admin integration.');
+console.log('PASS: catalog, accent/case/combined filters, empty results, SSR 94 cards, carousels, download links and admin integration.');
 console.log('SSR checks completed; component handler interaction checks follow below.');
 
 // Component interaction tests with deterministic React hook state and mocked DOM refs.
@@ -174,7 +208,7 @@ const flushPromises = () => new Promise(resolve => setImmediate(resolve));
   nodes = filters.render();
   assert.equal(nodes.filter(node => node.type === 'article').length, 0);
   nodes.find(node => node.type === 'button' && node.props.children === 'Limpar filtros').props.onClick();
-  assert.equal(filters.render().filter(node => node.type === 'article').length, 91);
+  assert.equal(filters.render().filter(node => node.type === 'article').length, 94);
   assert.ok(agentMaterials.every(item => filterAgentMaterials(agentMaterials, item.title, item.area).some(found => found.id === item.id)));
   const categories = makeHarness(undefined);
   let copiedCaption;
@@ -183,6 +217,14 @@ const flushPromises = () => new Promise(resolve => setImmediate(resolve));
   captionNodes.find(node => node.type === 'button' && node.props.children === 'Copiar legenda').props.onClick({ currentTarget: { focus() {} } });
   await flushPromises();
   assert.equal(copiedCaption, agentMaterials.find(item => item.caption).caption);
+  const carouselGallery = makeHarness(undefined);
+  const [firstSlide, secondSlide] = carouselImages;
+  nodes = carouselGallery.render();
+  nodes.find(node => node.type === 'img' && node.props.src === firstSlide.imageUrl).props.onError();
+  nodes = carouselGallery.render();
+  assert.ok(!nodes.some(node => node.type === 'img' && node.props.src === firstSlide.imageUrl));
+  assert.ok(nodes.some(node => node.type === 'a' && node.props.href === firstSlide.imageUrl && node.props.download));
+  assert.ok(nodes.some(node => node.type === 'img' && node.props.src === secondSlide.imageUrl));
   let prepared;
   const props = { onPrepareNotification(draft) { prepared = draft; } };
   nodes = categories.render(props);
@@ -198,7 +240,8 @@ const flushPromises = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(prepared.body, firstNotification.body);
   assert.equal(prepared.target, firstNotification.target);
   assert.equal(prepared.eligibility, firstNotification.eligibility);
-  console.log('PASS: 11 categories, 20 image previews, 14 captions, 22 notification drafts, category selection and prepare callback.');
-  console.log('PASS: actual component handlers for pending/successful clipboard, denied/missing API, textarea focus/selection, accessible fallback, focus restoration, empty/reset filters and all 91 titles.');
+  console.log('PASS: 11 categories, 29 image previews including 9 carousel slides, 17 captions and 22 notification drafts.');
+  console.log('PASS: clipboard and fallback handlers, carousel preview error isolation, empty/reset filters and all 94 titles.');
   console.log('Limits: hook/ref harness and SSR; no browser layout, native clipboard permissions, assistive technology or production was exercised.');
+  assert.deepEqual(missingImages, [], 'Missing single-image assets in the catalog');
 })().catch(error => { console.error(error); process.exitCode = 1; });

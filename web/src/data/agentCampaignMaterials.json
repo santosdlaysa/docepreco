@@ -1,5 +1,47 @@
 [
   {
+    "id": "campanha-2026-11-30-brigadeiros",
+    "area": "Conteúdo",
+    "category": "Conteúdos para redes sociais",
+    "title": "30/11/2026 — Quanto custa fazer seus brigadeiros?",
+    "text": "Carrossel de 3 telas. Mostra o custo proporcional de 200 g de leite condensado e como dividir o custo da receita pelo rendimento.",
+    "caption": "Se você comprou uma lata inteira de leite condensado e usou só uma parte, coloque na receita o custo da quantidade que entrou no preparo. Depois, some os ingredientes e os demais gastos e divida pelo número de brigadeiros que a receita rendeu.\n\nEscolha um doce que você já prepara e faça essa conta no DocePreço. Salve o post para consultar na próxima receita.",
+    "slides": [
+      { "imageUrl": "/agent-materials/2026-11-30/01-primeira-receita/01.png", "imageAlt": "Tela 1 de 3: Quanto custa fazer seus brigadeiros?" },
+      { "imageUrl": "/agent-materials/2026-11-30/01-primeira-receita/02.png", "imageAlt": "Tela 2 de 3: 200 g de uma lata de leite condensado de 395 g e R$ 7,90 custam R$ 4,00." },
+      { "imageUrl": "/agent-materials/2026-11-30/01-primeira-receita/03.png", "imageAlt": "Tela 3 de 3: R$ 24,00 divididos por 20 brigadeiros dão R$ 1,20 por unidade." }
+    ],
+    "action": "Sugestão para segunda, 30/11/2026. Selecione as três telas na ordem indicada e use a legenda abaixo da publicação."
+  },
+  {
+    "id": "campanha-2026-11-30-receita-base",
+    "area": "Conteúdo",
+    "category": "Conteúdos para redes sociais",
+    "title": "02/12/2026 — Receita base ou produto?",
+    "text": "Carrossel de 3 telas. Explica como cadastrar o recheio como base e calcular a parte usada no bolo.",
+    "caption": "O recheio de chocolate pode entrar em um bolo, em uma torta ou em um copo da felicidade. Cadastre o recheio como base, com seus ingredientes e rendimento. Na receita do produto, informe a quantidade de recheio que você realmente usa. Assim, você inclui só a parte correspondente no custo do doce.\n\nQual preparo você mais reaproveita nas suas receitas?",
+    "slides": [
+      { "imageUrl": "/agent-materials/2026-11-30/02-receita-base-e-produto/01.png", "imageAlt": "Tela 1 de 3: comparação entre recheio de chocolate e bolo pronto." },
+      { "imageUrl": "/agent-materials/2026-11-30/02-receita-base-e-produto/02.png", "imageAlt": "Tela 2 de 3: o recheio é uma receita base e o bolo é o produto vendido." },
+      { "imageUrl": "/agent-materials/2026-11-30/02-receita-base-e-produto/03.png", "imageAlt": "Tela 3 de 3: 200 g de uma base de 600 g que custa R$ 18,00 representam R$ 6,00 no custo do bolo." }
+    ],
+    "action": "Semana de 30/11/2026. Sugestão para quarta, 02/12. Selecione as três telas na ordem indicada."
+  },
+  {
+    "id": "campanha-2026-11-30-orcamento-natal",
+    "area": "Conteúdo",
+    "category": "Conteúdos para redes sociais",
+    "title": "04/12/2026 — Seu orçamento de Natal está completo?",
+    "text": "Carrossel de 3 telas. Inclui um cálculo de custo de encomenda e um checklist de pedido, entrega e pagamento.",
+    "caption": "Vai passar um orçamento de Natal? Confira ingredientes, caixa, forminhas e mão de obra. Considere também a entrega, quando houver, e a margem que você quer aplicar. Na mensagem para a cliente, confirme quantidade, sabores, data, forma de entrega e pagamento.\n\nSalve o checklist e revise os custos no DocePreço antes de enviar a proposta.",
+    "slides": [
+      { "imageUrl": "/agent-materials/2026-11-30/03-encomendas-de-dezembro/01.png", "imageAlt": "Tela 1 de 3: Seu orçamento de Natal está completo?" },
+      { "imageUrl": "/agent-materials/2026-11-30/03-encomendas-de-dezembro/02.png", "imageAlt": "Tela 2 de 3: exemplo de R$ 78,00 de custo com ingredientes, embalagem e mão de obra." },
+      { "imageUrl": "/agent-materials/2026-11-30/03-encomendas-de-dezembro/03.png", "imageAlt": "Tela 3 de 3: checklist de pedido, entrega e pagamento antes do orçamento." }
+    ],
+    "action": "Semana de 30/11/2026. Sugestão para sexta, 04/12. Selecione as três telas na ordem indicada."
+  },
+  {
     "id": "campanha-2026-11-25-fixado-01",
     "area": "Conteúdo",
     "category": "Conteúdos para redes sociais",

@@ -54,6 +54,11 @@ export function AgentMaterialsPage({ onPrepareNotification }: Props = {}) {
   const sections = categories.map(name => ({ name, items: visible.filter(item => materialCategory(item) === name) }))
     .filter(section => section.items.length > 0);
   const artCount = agentMaterials.filter(item => item.imageUrl?.startsWith('/agent-materials/')).length;
+  const hasWeeklyCarousels = visible.some(item => item.id.startsWith('campanha-2026-11-30-'));
+
+  const markImageFailed = (key: string) => {
+    setFailedImages(previous => previous.includes(key) ? previous : [...previous, key]);
+  };
 
   useEffect(() => {
     if (manualCopy) {
@@ -136,6 +141,11 @@ export function AgentMaterialsPage({ onPrepareNotification }: Props = {}) {
           Baixar todas as artes (ZIP)
         </a>
       )}
+      {hasWeeklyCarousels && (
+        <a href="/agent-materials/2026-11-30/carrosseis-da-semana.zip" download className="inline-block rounded-lg border border-primary-500 px-4 py-2 text-sm font-medium text-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:text-primary-300">
+          Baixar carrosséis de 30/11 a 04/12 com legendas (ZIP)
+        </a>
+      )}
 
       <p role="status" aria-live="polite" className="text-sm text-gray-500 dark:text-gray-400">
         {visible.length} de {agentMaterials.length} materiais
@@ -184,13 +194,32 @@ export function AgentMaterialsPage({ onPrepareNotification }: Props = {}) {
                   <Copy size={15} aria-hidden="true" />{copyingId === item.id ? 'Copiando…' : 'Copiar'}
                 </button>
               </div>
+              {item.slides && (
+                <ol aria-label="Telas do carrossel na ordem de publicação" className="mb-4 grid grid-cols-3 gap-2">
+                  {item.slides.map((slide, index) => (
+                    <li key={slide.imageUrl} className="min-w-0 space-y-1">
+                      {failedImages.includes(slide.imageUrl) ? (
+                        <p role="status" className="flex aspect-[4/5] items-center rounded-lg bg-gray-100 p-2 text-xs text-gray-600 dark:bg-gray-900 dark:text-gray-300">Prévia indisponível</p>
+                      ) : (
+                        <img src={slide.imageUrl} alt={slide.imageAlt} loading="lazy" width={1080} height={1350}
+                          onError={() => markImageFailed(slide.imageUrl)}
+                          className="aspect-[4/5] w-full rounded-lg border border-gray-100 object-contain dark:border-gray-700" />
+                      )}
+                      <a href={slide.imageUrl} download aria-label={`Baixar tela ${index + 1} de ${item.title}`}
+                        className="inline-block rounded px-1 py-1 text-sm font-medium text-primary-600 underline focus:outline-none focus:ring-2 focus:ring-primary-500 dark:text-primary-300">
+                        Baixar tela {index + 1}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              )}
               {item.imageUrl && (
                 <div className="mb-4 space-y-2">
                   {failedImages.includes(item.id) ? (
                     <p role="status" className="rounded-lg bg-gray-100 p-4 text-sm text-gray-600 dark:bg-gray-900 dark:text-gray-300">Não foi possível carregar a imagem deste material.</p>
                   ) : (
                     <img src={item.imageUrl} alt={item.imageAlt || `Arte de ${item.title}`} loading="lazy"
-                      onError={() => setFailedImages(previous => previous.includes(item.id) ? previous : [...previous, item.id])}
+                      onError={() => markImageFailed(item.id)}
                       className="max-h-[36rem] w-full rounded-lg border border-gray-100 object-contain dark:border-gray-700" />
                   )}
                   {!failedImages.includes(item.id) && <a href={item.imageUrl} download className="inline-block rounded px-1 py-1 text-sm font-medium text-primary-600 underline focus:outline-none focus:ring-2 focus:ring-primary-500 dark:text-primary-300">Baixar imagem de {item.title}</a>}

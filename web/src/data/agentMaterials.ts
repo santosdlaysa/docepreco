@@ -23,6 +23,7 @@ export interface AgentMaterial {
   category?: string;
   imageUrl?: string;
   imageAlt?: string;
+  slides?: Array<{ imageUrl: string; imageAlt: string }>;
   caption?: string;
   notification?: NotificationDraft;
 }
