@@ -824,6 +824,15 @@ export async function runMigrations() {
       );
     }
 
+    // Aviso de deploy do web (webhook da Vercel)
+    const webDeployAlertExists = await client.query(`SELECT 1 FROM telegram_alerts WHERE key = 'web_deploy'`);
+    if (webDeployAlertExists.rows.length === 0) {
+      await client.query(
+        `INSERT INTO telegram_alerts (key, label, description, is_enabled, category, message_template) VALUES ($1, $2, $3, TRUE, $4, NULL)`,
+        ['web_deploy', 'Deploy do web', 'Quando o deploy de produção do site (Vercel) termina, falha ou é cancelado', 'alerts']
+      );
+    }
+
     // Índice para acelerar as varreduras de segurança e o feed de request_logs
     // (filtram sempre por ts recente e frequentemente por status_code).
     await client.query(`CREATE INDEX IF NOT EXISTS idx_request_logs_ts ON request_logs (ts DESC)`);

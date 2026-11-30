@@ -104,6 +104,43 @@ export async function notifyUserMilestone(total: number): Promise<void> {
   sendTelegramMessage(text);
 }
 
+export interface WebDeployInfo {
+  status: 'succeeded' | 'error' | 'canceled';
+  commitSha?: string | null;
+  commitMessage?: string | null;
+  branch?: string | null;
+  inspectorUrl?: string | null;
+}
+
+const WEB_DEPLOY_STATUS: Record<WebDeployInfo['status'], string> = {
+  succeeded: '✅ Deploy do web concluído',
+  error: '❌ Deploy do web falhou',
+  canceled: '⚪ Deploy do web cancelado',
+};
+
+/** Aviso de deploy de produção do web (Vercel → /api/webhooks/vercel). */
+export async function notifyWebDeploy(info: WebDeployInfo): Promise<boolean> {
+  if (!await isAlertEnabled('web_deploy')) return false;
+  const tpl = await getTemplate('web_deploy');
+  const siteUrl = process.env.WEB_PUBLIC_URL?.trim() || 'https://www.doceprecoapp.com.br';
+  const commit = info.commitSha ? info.commitSha.slice(0, 7) : '—';
+  const message = (info.commitMessage ?? '').split('\n')[0].slice(0, 120);
+  const vars = {
+    status: WEB_DEPLOY_STATUS[info.status],
+    commit,
+    message,
+    branch: info.branch ?? '',
+    url: siteUrl,
+    link: info.inspectorUrl ?? '',
+    time: brNow(),
+  };
+  const lines = [vars.status, '', `🌐 ${siteUrl}`, `📝 ${commit}${message ? ` — ${message}` : ''}`];
+  if (info.status !== 'succeeded' && vars.link) lines.push(`🔗 ${vars.link}`);
+  lines.push(`🕐 ${vars.time}`);
+  const text = tpl ? applyTemplate(tpl, vars) : lines.join('\n');
+  return sendTelegramMessage(text);
+}
+
 export async function sendErrorAlert(method: string, path: string, statusCode: number, durationMs: number, errorMessage?: string): Promise<void> {
   if (!await isAlertEnabled('error_alert')) return;
   const tpl = await getTemplate('error_alert');

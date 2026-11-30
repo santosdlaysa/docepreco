@@ -14,7 +14,7 @@ const CATEGORY_CONFIG: Record<string, { label: string; icon: typeof Bell; color:
 
 const KEY_EMOJIS: Record<string, string> = {
   new_user: '🆕', new_sale: '🧁', premium_event: '💎', user_milestone: '🎉',
-  error_alert: '🚨', daily_report: '📊', weekly_report: '📈', goal_progress: '🎯',
+  error_alert: '🚨', web_deploy: '🚀', daily_report: '📊', weekly_report: '📈', goal_progress: '🎯',
 };
 
 const KEY_VARS: Record<string, string[]> = {
@@ -23,6 +23,7 @@ const KEY_VARS: Record<string, string[]> = {
   premium_event: ['eventLabel', 'companyName', 'eventType', 'platform', 'time'],
   user_milestone: ['total', 'time'],
   error_alert: ['method', 'path', 'statusCode', 'duration', 'error', 'time'],
+  web_deploy: ['status', 'commit', 'message', 'branch', 'url', 'link', 'time'],
   daily_report: ['total', 'premium', 'today', 'time'],
   weekly_report: ['newUsers', 'newRecipes', 'totalSales', 'revenue', 'time'],
   goal_progress: ['progressBar', 'percent', 'today', 'goal', 'status', 'time'],

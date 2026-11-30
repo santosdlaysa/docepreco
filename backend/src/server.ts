@@ -46,6 +46,7 @@ import rewardedAdRoutes from './presentation/routes/rewardedAdRoutes';
 import checkinRoutes from './presentation/routes/checkinRoutes';
 import whatsappRoutes from './presentation/routes/whatsappRoutes';
 import metaWebhookRoutes from './presentation/routes/metaWebhookRoutes';
+import vercelWebhookRoutes from './presentation/routes/vercelWebhookRoutes';
 import whatsappSalesRoutes from './presentation/routes/whatsappSalesRoutes';
 import { startWhatsAppSalesWorker } from './infrastructure/services/whatsappSales';
 import pixRoutes from './presentation/routes/pixRoutes';
@@ -103,6 +104,8 @@ if (corsOrigins.length > 0) {
 app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
 // A assinatura da Meta é calculada sobre o corpo bruto; registra antes do JSON parser.
 app.use('/api/webhooks/whatsapp', express.raw({ type: 'application/json' }));
+// Idem para a Vercel (x-vercel-signature = HMAC-SHA1 do corpo bruto).
+app.use('/api/webhooks/vercel', express.raw({ type: 'application/json' }));
 
 // Limite ampliado para acomodar imagens (ex.: QR do PIX) enviadas em base64
 app.use(express.json({ limit: '5mb' }));
@@ -110,6 +113,7 @@ app.use(express.json({ limit: '5mb' }));
 // Webhook assinado da Meta fica fora do middleware de request_logs: os eventos
 // podem conter conteúdo e telefone do cliente, que não devem ser gravados em claro.
 app.use('/api', metaWebhookRoutes);
+app.use('/api', vercelWebhookRoutes);
 
 // Campos sensíveis que nunca podem ir para request_logs em claro.
 // Comparação por nome de chave, sem case, em qualquer nível do JSON.
