@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { AdminController } from '../controllers/AdminController';
 import { ActivationController } from '../controllers/ActivationController';
 import { adminMiddleware } from '../middleware/adminMiddleware';
+import { buildAdminRegistrationSubscriptionReport } from '../../infrastructure/services/adminReportService';
 
 import { pool } from '../../infrastructure/database/connection';
 import { getFreeRecipeLimit } from '../../domain/services/premium';
@@ -26,6 +27,18 @@ router.get('/conversion-opportunities', async (_req, res) => {
 });
 router.get('/stats', (req, res) => controller.getStats(req, res));
 router.get('/subscriptions', (req, res) => controller.getSubscriptionDashboard(req, res));
+router.get('/reports/registrations-subscriptions', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const file = await buildAdminRegistrationSubscriptionReport();
+    res.attachment('docepreco-cadastros-e-assinaturas.xlsx');
+    res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.send(file);
+  } catch (error) {
+    console.error('[Admin] Registration and subscription report:', error);
+    res.status(500).json({ success: false, error: 'Não foi possível gerar a planilha.' });
+  }
+});
 router.get('/business-metrics', (req, res) => controller.getBusinessMetrics(req, res));
 router.get('/users', (req, res) => controller.listUsers(req, res));
 router.get('/users/inactive', (req, res) => controller.listInactiveUsers(req, res));

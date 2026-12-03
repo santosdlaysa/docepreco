@@ -21,7 +21,7 @@ export function clearSecret() {
   localStorage.removeItem('admin_secret');
 }
 
-async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
@@ -43,8 +43,16 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
   } finally {
     clearTimeout(timer);
   }
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json.error ?? `HTTP ${res.status}`);
+  }
+  return res;
+}
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await request(path, init);
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
   return json.data ?? json;
 }
 
@@ -512,6 +520,14 @@ export const api = {
   getStats: () => req<Stats>('/admin/stats'),
 
   getSubscriptionDashboard: () => req<SubscriptionDashboard>('/admin/subscriptions'),
+  downloadRegistrationSubscriptionReport: async () => {
+    const response = await request('/admin/reports/registrations-subscriptions', { cache: 'no-store' });
+    const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    if (!response.headers.get('Content-Type')?.startsWith(mime)) {
+      throw new Error('O servidor não retornou uma planilha válida.');
+    }
+    return response.blob();
+  },
 
   getBusinessMetrics: (month?: string) =>
     req<BusinessMetrics>(`/admin/business-metrics${month ? `?month=${encodeURIComponent(month)}` : ''}`),

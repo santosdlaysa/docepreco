@@ -3,6 +3,7 @@ import { loadSecret, clearSecret, api, LogEntry } from '../lib/api';
 import { LoginPage } from '../pages/LoginPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { SubscriptionsPage } from '../pages/SubscriptionsPage';
+import { ReportsPage } from '../pages/ReportsPage';
 import { AgentMaterialsPage } from '../pages/AgentMaterialsPage';
 import { ActivationPage } from '../pages/ActivationPage';
 import type { NotificationDraft } from '../data/agentMaterials';
@@ -81,10 +82,11 @@ import {
   Activity,
   UserX,
   CalendarCheck,
+  FileSpreadsheet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-type Page = 'dashboard' | 'subscriptions' | 'metrics' | 'activity' | 'users' | 'stores' | 'banners' | 'notifications' | 'tips' | 'logs' | 'requests' | 'settings'
+type Page = 'dashboard' | 'subscriptions' | 'reports' | 'metrics' | 'activity' | 'users' | 'stores' | 'banners' | 'notifications' | 'tips' | 'logs' | 'requests' | 'settings'
   | 'ingredients' | 'recipes' | 'plans' | 'flags' | 'faq' | 'coupons' | 'categories' | 'feedbacks' | 'suggestions' | 'changelog' | 'onboarding' | 'telegram' | 'support' | 'whatsapp' | 'pix' | 'referrals' | 'checkin' | 'database' | 'ads' | 'security' | 'user-lifecycle' | 'agent-materials' | 'activation';
 
 interface NavItem {
@@ -97,6 +99,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'subscriptions', label: 'Assinaturas', icon: TrendingUp },
+  { id: 'reports', label: 'Relatórios', icon: FileSpreadsheet },
   { id: 'agent-materials', label: 'Materiais do time', icon: Bot },
   { id: 'activation', label: 'Ativação de usuários', icon: Activity },
   { id: 'metrics', label: 'Métricas de Negócio', icon: Activity },
@@ -464,6 +467,7 @@ export default function AdminApp() {
           <PageTransition pageKey={impersonateUserId ? `user-${impersonateUserId}` : page}>
             {page === 'dashboard' && <DashboardPage toast={toast} />}
             {page === 'subscriptions' && <SubscriptionsPage toast={toast} />}
+            {page === 'reports' && <ReportsPage />}
             {page === 'agent-materials' && <AgentMaterialsPage onPrepareNotification={draft => { setNotificationDraft(draft); navigate('notifications'); }} />}
             {page === 'activation' && <ActivationPage
               onOpenUser={id => { navigate('users'); setImpersonateUserId(id); }}
