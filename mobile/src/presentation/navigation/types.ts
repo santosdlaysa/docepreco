@@ -70,6 +70,7 @@ export type RootStackParamList = {
   AdminBanners: undefined;
   AdminNotifications: undefined;
   AdminCoupons: undefined;
+  AdminCheckins: undefined;
   PricingTutorial: undefined;
   RecipeTutorial: undefined;
   Store: { initialTab?: 'catalog' | 'orders' | 'settings' } | undefined;

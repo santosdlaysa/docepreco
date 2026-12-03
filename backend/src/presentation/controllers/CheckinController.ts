@@ -4,6 +4,12 @@ import { CheckinNotAvailableError, PostgresCheckinRepository } from '../../infra
 
 const repo = new PostgresCheckinRepository();
 
+function isCheckinDay(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 export class CheckinController {
   async getStatus(req: AuthRequest, res: Response): Promise<void> {
     try {
@@ -51,6 +57,29 @@ export class CheckinController {
     } catch (error) {
       console.error('[Checkin] update config error:', error);
       res.status(500).json({ success: false, error: 'Internal error' });
+    }
+  }
+
+  async listAdminCheckins(req: Request, res: Response): Promise<void> {
+    const { day, page: rawPage } = req.query;
+    if (day !== undefined && !isCheckinDay(day)) {
+      res.status(400).json({ success: false, error: 'Informe uma data válida no formato AAAA-MM-DD.' });
+      return;
+    }
+
+    const page = rawPage === undefined ? 1
+      : typeof rawPage === 'string' && /^[1-9]\d*$/.test(rawPage) ? Number(rawPage) : NaN;
+    if (!Number.isSafeInteger(page) || page > 2_147_483_647) {
+      res.status(400).json({ success: false, error: 'Informe uma página válida.' });
+      return;
+    }
+
+    res.set('Cache-Control', 'no-store');
+    try {
+      res.json({ success: true, data: await repo.listAdminCheckins(day, page) });
+    } catch (error) {
+      console.error('[Checkin] admin list error:', error);
+      res.status(500).json({ success: false, error: 'Não foi possível carregar os check-ins.' });
     }
   }
 

@@ -9,4 +9,5 @@ export type AdminStackParamList = {
   AdminBanners: undefined;
   AdminNotifications: undefined;
   AdminCoupons: undefined;
+  AdminCheckins: undefined;
 };

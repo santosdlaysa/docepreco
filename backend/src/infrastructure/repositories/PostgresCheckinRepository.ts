@@ -13,6 +13,13 @@ const TIER_RANK: Record<string, number> = { free: 0, premium: 1, master: 2 };
 
 type Queryable = Pick<PoolClient, 'query'>;
 
+interface AdminCheckinEntry {
+  userId: string;
+  companyName: string | null;
+  email: string;
+  rewarded: boolean;
+}
+
 export interface CheckinStatus {
   enabled: boolean;
   /** Só quem não tem plano pago vigente participa (o cartão/loja controlam a validade dos pagantes). */
@@ -174,6 +181,39 @@ export class PostgresCheckinRepository {
     } finally {
       client.release();
     }
+  }
+
+  async listAdminCheckins(day: string | undefined, page: number) {
+    const pageSize = 50;
+    const result = await pool.query<{
+      day: string;
+      today: string;
+      total: number;
+      checkins: AdminCheckinEntry[];
+    }>(`
+      WITH selected_day AS (
+        SELECT COALESCE($1::date, ${TODAY_SQL}) AS day
+      )
+      SELECT selected_day.day::text AS day,
+             ${TODAY_SQL}::text AS today,
+             (SELECT COUNT(*)::int FROM activity_checkins c WHERE c.day = selected_day.day) AS total,
+             COALESCE((
+               SELECT json_agg(to_jsonb(entries) - 'created_at' ORDER BY entries.created_at DESC, entries."userId")
+               FROM (
+                 SELECT c.user_id AS "userId", u.company_name AS "companyName", u.email, c.created_at,
+                        EXISTS (
+                          SELECT 1 FROM checkin_rewards r WHERE r.user_id = c.user_id AND r.day = c.day
+                        ) AS rewarded
+                 FROM activity_checkins c
+                 JOIN users u ON u.id = c.user_id
+                 WHERE c.day = selected_day.day
+                 ORDER BY c.created_at DESC, c.user_id
+                 LIMIT $2 OFFSET $3
+               ) AS entries
+             ), '[]'::json) AS checkins
+      FROM selected_day
+    `, [day ?? null, pageSize, (page - 1) * pageSize]);
+    return { ...result.rows[0], page, pageSize };
   }
 
   async getAdminStats() {

@@ -38,6 +38,22 @@ export interface AdminStats {
   recentUsers: { id: string; companyName: string; email: string; isPremium: boolean; createdAt: string }[];
 }
 
+export interface AdminCheckinEntry {
+  userId: string;
+  companyName: string | null;
+  email: string;
+  rewarded: boolean;
+}
+
+export interface AdminCheckinDay {
+  day: string;
+  today: string;
+  total: number;
+  page: number;
+  pageSize: number;
+  checkins: AdminCheckinEntry[];
+}
+
 export interface AdminRequestLog {
   id: number;
   method: string;
@@ -304,6 +320,13 @@ const normalizeConversation = (raw: RawAdminConversation): AdminConversation => 
 // ── API ──────────────────────────────────────────────────────────────────────
 
 export const adminApi = {
+  async listCheckins(day: string | undefined, page: number): Promise<AdminCheckinDay> {
+    const { data } = await adminClient.get<{ data: AdminCheckinDay }>('/admin/checkin/entries', {
+      params: { day, page },
+    });
+    return data.data;
+  },
+
   async getRequestLogs(params: { limit?: number; onlyErrors?: boolean; search?: string } = {}): Promise<AdminRequestLog[]> {
     const { data } = await adminClient.get('/admin/request-logs', { params });
     return data.data;

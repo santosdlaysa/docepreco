@@ -406,6 +406,12 @@ export const AdminDashboardScreen: React.FC<Props> = ({ onLogout }) => {
             color={colors.purple}
             onPress={() => navigation.navigate('AdminCoupons')}
           />
+          <NavTile
+            icon="calendar-outline" label="Check-in diário"
+            sub="Ver quem fez"
+            color={colors.purple}
+            onPress={() => navigation.navigate('AdminCheckins')}
+          />
         </View>
 
         {/* ── Novos cadastros ── */}
