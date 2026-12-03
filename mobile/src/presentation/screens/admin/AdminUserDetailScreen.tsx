@@ -7,11 +7,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { adminApi, AdminUser, PremiumEvent } from '../../../data/api/adminApi';
+import { adminApi, ADMIN_TRIAL_DAYS, AdminUser, PremiumEvent } from '../../../data/api/adminApi';
 import { useAuth } from '../../../context/AuthContext';
 import { AdminStackParamList } from './types';
 
 type Route = RouteProp<AdminStackParamList, 'AdminUserDetail'>;
+
+const TRIAL_LABEL = `Conceder Trial (${ADMIN_TRIAL_DAYS} dias)`;
 
 const fmtDate = (s?: string | null) => s ? new Date(s).toLocaleDateString('pt-BR') : '—';
 const fmtDateTime = (s?: string | null) => s ? new Date(s).toLocaleString('pt-BR') : '—';
@@ -83,7 +85,11 @@ export const AdminUserDetailScreen: React.FC = () => {
   const handleGrantPremium = () => confirm('Conceder Premium', 'Ativar Premium por 30 dias?', () => adminApi.setPremium(userId, true, 30, 'premium'));
   const handleGrantMaster = () => confirm('Conceder Master', 'Ativar Master por 30 dias?', () => adminApi.setPremium(userId, true, 30, 'master'));
   const handleRevokePremium = () => confirm('Remover acesso', 'Remover o acesso pago (Premium/Master)?', () => adminApi.setPremium(userId, false));
-  const handleTrial = () => confirm('Conceder Trial (7 dias)', 'Ativar período de teste gratuito?', () => adminApi.grantTrial(userId, 7));
+  const handleTrial = () => confirm(
+    TRIAL_LABEL,
+    `Ativar período de teste gratuito por ${ADMIN_TRIAL_DAYS} dias?`,
+    () => adminApi.grantTrial(userId),
+  );
   const handleToggleActive = () => confirm(
     user?.isActive ? 'Desativar conta' : 'Ativar conta',
     user?.isActive ? 'Desativar este usuário?' : 'Reativar este usuário?',
@@ -252,7 +258,7 @@ export const AdminUserDetailScreen: React.FC = () => {
               {user.isPremium && (
                 <ActionBtn label="Remover acesso" icon="close-circle-outline" color={colors.error} onPress={handleRevokePremium} />
               )}
-              <ActionBtn label="Conceder Trial" icon="gift-outline" color={colors.green} onPress={handleTrial} />
+              <ActionBtn label={TRIAL_LABEL} icon="gift-outline" color={colors.green} onPress={handleTrial} />
               <ActionBtn label="Redefinir senha" icon="key-outline" color={colors.indigo} onPress={() => setShowResetModal(true)} />
               <ActionBtn
                 label={user.isActive ? 'Desativar conta' : 'Ativar conta'}

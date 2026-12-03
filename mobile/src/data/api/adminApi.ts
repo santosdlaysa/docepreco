@@ -4,6 +4,7 @@ import { tokenStorage } from '../storage/tokenStorage';
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://docepreco.onrender.com/api';
 
 export const ADMIN_EMAIL = 'santosdlaysa@gmail.com';
+export const ADMIN_TRIAL_DAYS = 3;
 
 // Cliente admin: autentica apenas com o JWT do usuário logado — o backend
 // reconhece o admin pelo e-mail do token. O antigo x-admin-secret foi removido
@@ -382,7 +383,7 @@ export const adminApi = {
   },
 
   // Backend exige { days, notificationTitle, notificationBody }
-  async grantTrial(userId: string, days = 7): Promise<void> {
+  async grantTrial(userId: string, days = ADMIN_TRIAL_DAYS): Promise<void> {
     await adminClient.post(`/admin/users/${userId}/grant-trial`, {
       days,
       notificationTitle: '🎉 Trial ativado!',
