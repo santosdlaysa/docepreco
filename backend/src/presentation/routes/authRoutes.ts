@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { AuthController } from '../controllers/AuthController';
-import { authMiddleware } from '../middleware/authMiddleware';
+import { authMiddleware, authWithoutActivityMiddleware } from '../middleware/authMiddleware';
+import { recordPresence } from '../controllers/PresenceController';
 import { authLimiter, loginLimiter, resetLimiter } from '../middleware/rateLimiter';
 import { loginLockout } from '../middleware/loginLockout';
 import { PreferencesController } from '../controllers/PreferencesController';
@@ -18,6 +19,7 @@ router.post('/reset-password', resetLimiter, (req, res) => controller.resetPassw
 router.post('/web-handoff', authMiddleware, (req, res) => controller.webHandoff(req as any, res));
 router.post('/web-handoff/exchange', authLimiter, (req, res) => controller.webHandoffExchange(req, res));
 router.get('/me', authMiddleware, (req, res) => controller.me(req as any, res));
+router.post('/presence', authWithoutActivityMiddleware, recordPresence);
 router.patch('/profile', authMiddleware, (req, res) => controller.updateProfile(req as any, res));
 router.post('/accept-lgpd', authMiddleware, (req, res) => controller.acceptLgpd(req as any, res));
 router.post('/change-password', authMiddleware, (req, res) => controller.changePassword(req as any, res));

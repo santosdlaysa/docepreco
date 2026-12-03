@@ -10,6 +10,14 @@ export interface AuthRequest extends Request {
 }
 
 export function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): void {
+  authenticate(req, res, next, true);
+}
+
+export function authWithoutActivityMiddleware(req: AuthRequest, res: Response, next: NextFunction): void {
+  authenticate(req, res, next, false);
+}
+
+function authenticate(req: AuthRequest, res: Response, next: NextFunction, trackActivity: boolean): void {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) {
     res.status(401).json({ success: false, error: 'Token não fornecido' });
@@ -23,7 +31,7 @@ export function authMiddleware(req: AuthRequest, res: Response, next: NextFuncti
     req.impersonated = !!payload.imp;
 
     // Fire-and-forget: update last_seen_at (sessões impersonadas pelo admin não contam)
-    if (!payload.imp) {
+    if (trackActivity && !payload.imp) {
       pool.query('UPDATE users SET last_seen_at = NOW() WHERE id = $1', [payload.userId]).catch(() => {});
     }
 

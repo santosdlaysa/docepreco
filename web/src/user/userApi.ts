@@ -719,6 +719,7 @@ export const userApi = {
       body: JSON.stringify({ companyName, email, password, phone, instagramHandle, platform: 'web' }),
     }),
   me: () => req<AuthUser>('/auth/me'),
+  reportPresence: () => req<void>('/auth/presence', { method: 'POST' }),
   // SSO vindo do app mobile: troca um código de transferência de curta duração
   // por uma sessão real (token + usuário).
   webHandoffExchange: (code: string) =>

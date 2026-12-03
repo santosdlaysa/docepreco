@@ -1,4 +1,5 @@
 import { PreferencesSync } from '../components/PreferencesSync';
+import { useOnlinePresence } from '../hooks/useOnlinePresence';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -322,6 +323,8 @@ export function AppNavigator() {
   useSalesWidget(authState === 'loading' ? 'loading' : (
     authState === 'app' && !demoMode && impersonatedCompany === null ? 'active' : 'hidden'
   ), sessionKey);
+  const hasAuthenticatedScreen = authState === 'app' || authState === 'premiumAd' || authState === 'beginnerGuide';
+  useOnlinePresence(hasAuthenticatedScreen && !demoMode && impersonatedCompany === null, sessionKey);
 
   // Guarda o destino enquanto a pessoa faz login ou conclui o onboarding.
   useEffect(() => {

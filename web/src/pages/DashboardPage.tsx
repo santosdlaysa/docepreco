@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { api, Stats, TopRevenueUser, TopActivityUser, PremiumSubscriber, RecentUser, PixRequestItem, AdminUserDetail } from '../lib/api';
 import { Skeleton, TableSkeleton, ModalOverlay, PageSizeSelect } from '../components';
+import { OnlineUsersCard } from './OnlineUsersCard';
 import {
   Users, Crown, CalendarPlus, CalendarDays,
   BookOpen, Egg, ShoppingCart, DollarSign, TrendingUp,
@@ -679,7 +680,8 @@ export function DashboardPage({ toast }: { toast: (msg: string, type?: 'success'
       <PixPendingCard toast={toast} />
 
       {/* KPI row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-5">
+        <OnlineUsersCard />
         <StatCard label="Total de Usuarios" value={stats.totalUsers} sub={`+${stats.newUsersToday} hoje`} color="text-blue-600" data={spark1} />
         <StatCard label="Assinantes" value={stats.premiumUsers} sub={`${premiumPct}% conversao · ${premiumOnlyUsers} Premium · ${masterUsers} Master`} color="text-primary-600" data={spark2} />
         <StatCard label="Vendas do Mes" value={fmt(stats.revenueThisMonth)} sub="confeiteiras" color="text-emerald-600" data={spark3} />

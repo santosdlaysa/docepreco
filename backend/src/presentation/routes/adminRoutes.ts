@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { AdminController } from '../controllers/AdminController';
 import { ActivationController } from '../controllers/ActivationController';
+import { listOnlineUsers } from '../controllers/PresenceController';
 import { adminMiddleware } from '../middleware/adminMiddleware';
 import { buildAdminRegistrationSubscriptionReport } from '../../infrastructure/services/adminReportService';
 
@@ -26,6 +27,7 @@ router.get('/conversion-opportunities', async (_req, res) => {
   }
 });
 router.get('/stats', (req, res) => controller.getStats(req, res));
+router.get('/online-users', listOnlineUsers);
 router.get('/subscriptions', (req, res) => controller.getSubscriptionDashboard(req, res));
 router.get('/reports/registrations-subscriptions', async (_req, res) => {
   res.set('Cache-Control', 'no-store');

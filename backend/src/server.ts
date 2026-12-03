@@ -182,6 +182,11 @@ app.use((req, res, next) => {
   res.on('finish', () => {
     const duration = Date.now() - start;
     const path = req.originalUrl.split('?')[0];
+    // O painel e os clientes consultam presença periodicamente. Mantém auditoria de erros.
+    if (res.statusCode < 400 && (
+      (req.method === 'POST' && path === '/api/auth/presence')
+      || (req.method === 'GET' && path === '/api/admin/online-users')
+    )) return;
     console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} ${res.statusCode} ${duration}ms`);
     const errorMsg = res.locals.errorMessage || null;
     // Capture email from login/register attempts

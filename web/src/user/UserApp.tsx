@@ -126,6 +126,24 @@ function Shell() {
   // app/outro navegador; recarrega uma vez se algo mudou.
   const userId = user?.id;
   useEffect(() => {
+    if (!userId || isDemo) return;
+    let sending = false;
+    const sendPresence = () => {
+      if (document.visibilityState !== 'visible' || sending) return;
+      sending = true;
+      void userApi.reportPresence().catch(() => {}).finally(() => { sending = false; });
+    };
+
+    sendPresence();
+    const timer = window.setInterval(sendPresence, 20_000);
+    document.addEventListener('visibilitychange', sendPresence);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', sendPresence);
+    };
+  }, [userId, isDemo]);
+
+  useEffect(() => {
     if (!userId) return;
     void pullPreferences(userId).then(changed => { if (changed) window.location.reload(); });
   }, [userId]);
