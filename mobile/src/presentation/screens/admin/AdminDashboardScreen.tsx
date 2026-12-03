@@ -12,6 +12,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { adminApi, AdminStats, SubscriptionDashboard, AdminLogEntry } from '../../../data/api/adminApi';
 import { AdminStackParamList } from './types';
+import { AdminOnlineUsersCard } from './AdminOnlineUsersCard';
 
 type Nav = NativeStackNavigationProp<AdminStackParamList>;
 
@@ -361,7 +362,9 @@ export const AdminDashboardScreen: React.FC<Props> = ({ onLogout }) => {
           </View>
         )}
 
-        {/* ── Atalhos (primeiro, para não precisar rolar o painel inteiro) ── */}
+        <AdminOnlineUsersCard />
+
+        {/* ── Atalhos ── */}
         <Text style={st.sectionLabel}>Gerenciar</Text>
         <View style={st.tilesGrid}>
           <NavTile

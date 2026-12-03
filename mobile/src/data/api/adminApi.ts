@@ -18,6 +18,11 @@ adminClient.interceptors.request.use(async (config) => {
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
+export interface AdminOnlineUsersSnapshot {
+  users: Array<{ id: string; companyName: string; email: string; lastSignalAt: string }>;
+  windowSeconds: number;
+}
+
 export interface AdminStats {
   totalUsers: number;
   premiumUsers: number;
@@ -321,6 +326,14 @@ export const adminApi = {
 
   async getStats(): Promise<AdminStats> {
     const { data } = await adminClient.get('/admin/stats');
+    return data.data;
+  },
+
+  async getOnlineUsers(signal: AbortSignal): Promise<AdminOnlineUsersSnapshot> {
+    const { data } = await adminClient.get<{ data: AdminOnlineUsersSnapshot }>('/admin/online-users', {
+      signal,
+      timeout: 10_000,
+    });
     return data.data;
   },
 
