@@ -22,12 +22,12 @@ const output = ts.transpileModule(source, { compilerOptions: { module: ts.Module
 const mod = { exports: {} };
 vm.runInNewContext(output, { exports: mod.exports, module: mod, require: id => id === '../data/agentMaterials' ? { agentMaterials } : localRequire(id) });
 const { filterAgentMaterials, AgentMaterialsPage } = mod.exports;
-assert.equal(agentMaterials.length, 94);
-assert.equal(new Set(agentMaterials.map(item => item.id)).size, 94);
+assert.equal(agentMaterials.length, 97);
+assert.equal(new Set(agentMaterials.map(item => item.id)).size, 97);
 assert.ok(agentMaterials.every(item => item.title.trim() && item.text.trim()));
 assert.equal(agentMaterials.filter(item => item.caption?.trim()).length, 17);
 assert.ok(agentMaterials.filter(item => item.caption).every(item => !item.caption.includes('Visual:') && !item.caption.includes('Objetivo:')));
-assert.equal(new Set(agentMaterials.map(item => item.category)).size, 11);
+assert.equal(new Set(agentMaterials.map(item => item.category)).size, 12);
 const generatedImageCount = Object.keys(reqGeneratedImages()).length;
 assert.equal(generatedImageCount, 7);
 assert.equal(agentMaterials.filter(item => item.imageUrl).length, 13 + generatedImageCount);
@@ -57,13 +57,13 @@ for (const item of agentMaterials.filter(item => item.notification)) {
   assert.ok(item.notification.body.length <= 180);
   assert.ok(item.notification.eligibility);
 }
-assert.equal(filterAgentMaterials(agentMaterials, '   ', '').length, 94);
+assert.equal(filterAgentMaterials(agentMaterials, '   ', '').length, 97);
 assert.equal(filterAgentMaterials(agentMaterials, 'ATENDIMENTO', 'Atendimento').length, 12);
 assert.deepEqual(Array.from(filterAgentMaterials(agentMaterials, 'ATENDIMENTO', ''), item => item.id), Array.from(filterAgentMaterials(agentMaterials, 'atendimento', ''), item => item.id));
 assert.equal(filterAgentMaterials(agentMaterials, 'cobrancas', 'Cobranças').length, 6);
 assert.equal(filterAgentMaterials(agentMaterials, 'termo inexistente xyz', '').length, 0);
 assert.equal(filterAgentMaterials(agentMaterials, 'boas-vindas', 'Suporte').length, 0);
-assert.equal(filterAgentMaterials(agentMaterials, '', 'Conteúdo').length, 21);
+assert.equal(filterAgentMaterials(agentMaterials, '', 'Conteúdo').length, 24);
 const daily = agentMaterials.filter(item => item.id.startsWith('dia-2026-11-25-'));
 assert.equal(daily.length, 11);
 assert.equal(new Set(daily.map(item => item.area)).size, 8);
@@ -97,7 +97,7 @@ assert.equal(new Set(carouselImages.map(slide => slide.imageUrl)).size, 9);
 const carouselZip = '/agent-materials/2026-11-30/carrosseis-da-semana.zip';
 assert.equal(fs.readFileSync(path.join(root, 'public', carouselZip)).subarray(0, 4).toString('hex'), '504b0304');
 const html = renderToStaticMarkup(React.createElement(AgentMaterialsPage));
-assert.equal((html.match(/<article /g) || []).length, 94);
+assert.equal((html.match(/<article /g) || []).length, 97);
 assert.ok(html.includes('Materiais do time'));
 assert.ok(html.includes('agent-material-search'));
 assert.ok(html.includes('agent-material-area'));
@@ -114,7 +114,7 @@ assert.ok(!source.includes('dangerouslySetInnerHTML'));
 const admin = fs.readFileSync(path.join(root, 'src/admin/AdminApp.tsx'), 'utf8');
 assert.ok(admin.includes("id: 'agent-materials'"));
 assert.ok(admin.includes("page === 'agent-materials' && <AgentMaterialsPage onPrepareNotification="));
-console.log('PASS: catalog, accent/case/combined filters, empty results, SSR 94 cards, carousels, download links and admin integration.');
+console.log('PASS: catalog, accent/case/combined filters, empty results, SSR 97 cards, carousels, download links and admin integration.');
 console.log('SSR checks completed; component handler interaction checks follow below.');
 
 // Component interaction tests with deterministic React hook state and mocked DOM refs.
