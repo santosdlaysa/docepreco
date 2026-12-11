@@ -18,6 +18,11 @@ adminClient.interceptors.request.use(async (config) => {
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
+export interface AdminOnlineUsersSnapshot {
+  users: Array<{ id: string; companyName: string; email: string; lastSignalAt: string }>;
+  windowSeconds: number;
+}
+
 export interface AdminStats {
   totalUsers: number;
   premiumUsers: number;
@@ -137,7 +142,7 @@ export interface AdminUser {
   planTier?: 'free' | 'premium' | 'master';
   premiumUntil: string | null;
   premiumPlatform: string | null;
-  signupPlatform?: 'ios' | 'android' | null;
+  signupPlatform?: 'ios' | 'android' | 'web' | null;
   isActive: boolean;
   createdAt: string;
   lastSeenAt: string | null;
@@ -145,6 +150,15 @@ export interface AdminUser {
   ingredientCount: number;
   saleCount: number;
   totalRevenue: number;
+}
+
+export type AdminRegistrationPeriod = 'today' | 'week' | 'month';
+export type AdminSignupPlatform = NonNullable<AdminUser['signupPlatform']> | 'unknown';
+
+export interface AdminUserListFilters {
+  registrationPeriod?: AdminRegistrationPeriod;
+  signupPlatform?: AdminSignupPlatform;
+  subscriptionPlatform?: string;
 }
 
 type RawAdminUser = Partial<AdminUser> & {
@@ -347,32 +361,50 @@ export const adminApi = {
     return data.data;
   },
 
+  async getOnlineUsers(signal: AbortSignal): Promise<AdminOnlineUsersSnapshot> {
+    const { data } = await adminClient.get<{ data: AdminOnlineUsersSnapshot }>('/admin/online-users', {
+      signal,
+      timeout: 10_000,
+    });
+    return data.data;
+  },
+
   async getSubscriptionDashboard(): Promise<SubscriptionDashboard> {
     const { data } = await adminClient.get('/admin/subscriptions');
     return data.data;
   },
 
   // Backend retorna { data: { users: [...], total, page, limit } }
-  async listUsers(search?: string): Promise<AdminUser[]> {
-    const params: Record<string, string> = { limit: '50', page: '1' };
+  async listUsers(search?: string, { registrationPeriod, signupPlatform, subscriptionPlatform }: AdminUserListFilters = {}): Promise<AdminUser[]> {
+    const params: Record<string, string> = { limit: '50' };
     if (search) params.search = search;
-    const firstResponse = await adminClient.get('/admin/users', { params });
-    const firstPage = firstResponse.data.data;
+    if (registrationPeriod) params.registrationPeriod = registrationPeriod;
+    if (signupPlatform) params.signupPlatform = signupPlatform;
+    if (subscriptionPlatform) params.subscriptionPlatform = subscriptionPlatform;
+
+    const fetchPage = async (page: number) => {
+      const { data } = await adminClient.get('/admin/users', { params: { ...params, page: String(page) } });
+      const result = data.data;
+      if ((registrationPeriod && result.registrationPeriod !== registrationPeriod)
+        || (signupPlatform && result.signupPlatform !== signupPlatform)
+        || (subscriptionPlatform && result.subscriptionPlatform !== subscriptionPlatform)) {
+        throw new Error('A API do admin ainda não oferece a lista com este filtro.');
+      }
+      return result;
+    };
+
+    const firstPage = await fetchPage(1);
     const total = Number(firstPage.total ?? firstPage.users?.length ?? 0);
     const pageSize = Number(firstPage.limit ?? 50);
     const pageCount = Math.ceil(total / pageSize);
 
     const remainingPages = await Promise.all(
-      Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) =>
-        adminClient.get('/admin/users', {
-          params: { ...params, page: String(index + 2) },
-        }),
-      ),
+      Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) => fetchPage(index + 2)),
     );
 
     const users = [
       ...(firstPage.users ?? []),
-      ...remainingPages.flatMap(response => response.data.data.users ?? []),
+      ...remainingPages.flatMap(page => page.users ?? []),
     ];
     return users.map(normalizeAdminUser);
   },

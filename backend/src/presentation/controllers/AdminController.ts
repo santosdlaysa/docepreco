@@ -18,6 +18,13 @@ import { geoLookupMany } from '../../infrastructure/services/geoService';
 
 const userRepo = new PostgresUserRepository();
 const storeRepo = new PostgresStoreRepository();
+const registrationPeriodStart = {
+  today: "NOW() - INTERVAL '1 day'",
+  week: "NOW() - INTERVAL '7 days'",
+  month: "date_trunc('month', NOW())",
+} as const;
+const SUBSCRIPTION_PLATFORM_SQL = "COALESCE(NULLIF(pe.platform, ''), 'unknown')";
+const SUBSCRIPTION_PURCHASE_TYPES_SQL = "('INITIAL_PURCHASE', 'RENEWAL', 'UNCANCELLATION', 'PRODUCT_CHANGE', 'NON_RENEWING_PURCHASE')";
 
 export class AdminController {
   async listInactiveUsers(req: Request, res: Response): Promise<void> {
@@ -160,9 +167,9 @@ export class AdminController {
             (SELECT COUNT(*)::int FROM users)                                                        AS "totalUsers",
             (SELECT COUNT(*)::int FROM users WHERE is_premium = TRUE)                               AS "premiumUsers",
             (SELECT COUNT(*)::int FROM users WHERE is_premium = TRUE AND plan_tier = 'master')      AS "masterUsers",
-            (SELECT COUNT(*)::int FROM users WHERE created_at >= NOW() - INTERVAL '7 days')         AS "newUsersWeek",
-            (SELECT COUNT(*)::int FROM users WHERE created_at >= NOW() - INTERVAL '1 day')          AS "newUsersToday",
-            (SELECT COUNT(*)::int FROM users WHERE created_at >= date_trunc('month', NOW()))     AS "newUsersMonth",
+            (SELECT COUNT(*)::int FROM users WHERE created_at >= ${registrationPeriodStart.week})  AS "newUsersWeek",
+            (SELECT COUNT(*)::int FROM users WHERE created_at >= ${registrationPeriodStart.today}) AS "newUsersToday",
+            (SELECT COUNT(*)::int FROM users WHERE created_at >= ${registrationPeriodStart.month}) AS "newUsersMonth",
             (SELECT COUNT(*)::int FROM users WHERE signup_platform = 'ios')                         AS "iosUsers",
             (SELECT COUNT(*)::int FROM users WHERE signup_platform = 'android')                     AS "androidUsers",
             (SELECT COUNT(*)::int FROM users WHERE signup_platform = 'web')                         AS "webUsers",
@@ -241,12 +248,21 @@ export class AdminController {
   }
 
   async listUsers(req: Request, res: Response): Promise<void> {
+    const { registrationPeriod, signupPlatform, subscriptionPlatform } = req.query;
+    if (registrationPeriod !== undefined && registrationPeriod !== 'today' && registrationPeriod !== 'week' && registrationPeriod !== 'month') {
+      res.status(400).json({ success: false, error: 'Período de cadastro inválido' });
+      return;
+    }
+    if (subscriptionPlatform !== undefined && (typeof subscriptionPlatform !== 'string' || !subscriptionPlatform || subscriptionPlatform.length > 20)) {
+      res.status(400).json({ success: false, error: 'Plataforma de assinatura inválida' });
+      return;
+    }
+
     const search = req.query.search as string | undefined;
     const page = Math.max(1, parseInt((req.query.page as string) || '1'));
     const limit = Math.min(50, parseInt((req.query.limit as string) || '20'));
     const isPremiumFilter = req.query.isPremium;
     const planTierFilter = req.query.planTier as string | undefined;
-    const signupPlatform = req.query.signupPlatform as string | undefined;
     const ddd = req.query.ddd as string | undefined;
     const hasPhone = req.query.hasPhone as string | undefined;
     const hasInstagram = req.query.hasInstagram as string | undefined;
@@ -287,6 +303,18 @@ export class AdminController {
       conditions.push(`u.signup_platform = $${idx}`);
       params.push(signupPlatform);
       idx++;
+    } else if (signupPlatform === 'unknown') {
+      conditions.push('u.signup_platform IS NULL');
+    }
+    if (subscriptionPlatform) {
+      conditions.push(`EXISTS (
+        SELECT 1 FROM premium_events pe
+        WHERE pe.user_id = u.id
+          AND pe.event_type IN ${SUBSCRIPTION_PURCHASE_TYPES_SQL}
+          AND ${SUBSCRIPTION_PLATFORM_SQL} = $${idx}
+      )`);
+      params.push(subscriptionPlatform);
+      idx++;
     }
     if (ddd && /^\d{2}$/.test(ddd)) {
       // Extrai o DDD do telefone (só dígitos), tolerando o prefixo 55 (país):
@@ -311,6 +339,9 @@ export class AdminController {
     }
     if (createdDays !== undefined && createdDays > 0) {
       conditions.push(`u.created_at >= NOW() - INTERVAL '${createdDays} days'`);
+    }
+    if (registrationPeriod) {
+      conditions.push(`u.created_at >= ${registrationPeriodStart[registrationPeriod]}`);
     }
     if (minRecipes !== undefined && Number.isInteger(minRecipes) && minRecipes >= 0) {
       conditions.push(`(SELECT COUNT(*)::int FROM recipes r WHERE r.user_id = u.id) ${minRecipes === 0 ? '=' : '>='} $${idx}`);
@@ -356,7 +387,7 @@ export class AdminController {
             (SELECT COUNT(*)::int FROM sales      s WHERE s.user_id = u.id) AS "saleCount",
             (SELECT COALESCE(SUM(s.total_revenue),0)::float FROM sales s WHERE s.user_id = u.id) AS "totalRevenue"
           FROM users u ${where}
-          ORDER BY ${orderBy}
+          ORDER BY ${orderBy}, u.id
           LIMIT $${idx} OFFSET $${idx + 1}`,
           [...params, limit, offset]
         ),
@@ -364,7 +395,7 @@ export class AdminController {
 
       res.json({
         success: true,
-        data: { users: usersRes.rows, total: countRes.rows[0].total, page, limit },
+        data: { users: usersRes.rows, total: countRes.rows[0].total, page, limit, registrationPeriod, signupPlatform, subscriptionPlatform },
       });
     } catch (error) {
       console.error('[Admin] listUsers error:', error);
@@ -1579,14 +1610,14 @@ export class AdminController {
         `),
         pool.query(`
           SELECT
-            COALESCE(pe.platform, 'unknown') AS platform,
+            ${SUBSCRIPTION_PLATFORM_SQL} AS platform,
             COUNT(DISTINCT pe.user_id)::int AS "subscriberCount",
             COUNT(*)::int AS "eventCount",
             COALESCE(SUM(CASE WHEN pe.amount_cents > 0 THEN pe.amount_cents ELSE 0 END), 0)::bigint AS "totalCents",
             COALESCE(AVG(CASE WHEN pe.amount_cents > 0 THEN pe.amount_cents ELSE NULL END), 0)::float AS "avgCents"
           FROM premium_events pe
-          WHERE pe.event_type IN ('INITIAL_PURCHASE', 'RENEWAL', 'UNCANCELLATION', 'PRODUCT_CHANGE', 'NON_RENEWING_PURCHASE')
-          GROUP BY pe.platform
+          WHERE pe.event_type IN ${SUBSCRIPTION_PURCHASE_TYPES_SQL}
+          GROUP BY ${SUBSCRIPTION_PLATFORM_SQL}
           ORDER BY "totalCents" DESC
         `),
         pool.query(`

@@ -12,6 +12,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { adminApi, AdminStats, SubscriptionDashboard, AdminLogEntry } from '../../../data/api/adminApi';
 import { AdminStackParamList } from './types';
+import { AdminOnlineUsersCard } from './AdminOnlineUsersCard';
 
 type Nav = NativeStackNavigationProp<AdminStackParamList>;
 
@@ -212,23 +213,36 @@ const hero = StyleSheet.create({
 });
 
 // ── Stat Mini Card ────────────────────────────────────────────────────────────
-function MiniCard({ label, value, icon, bg, iconColor }: {
+function MiniCard({ label, value, icon, bg, iconColor, onPress }: {
   label: string; value: string | number;
   icon: keyof typeof Ionicons.glyphMap; bg: string; iconColor: string;
+  onPress?: () => void;
 }) {
-  return (
-    <View style={[mini.card, { backgroundColor: bg }]}>
-      <View style={[mini.iconWrap, { backgroundColor: iconColor + '22' }]}>
-        <Ionicons name={icon} size={18} color={iconColor} />
+  const style = [mini.card, { backgroundColor: bg }];
+  const content = (
+    <>
+      <View style={mini.iconRow}>
+        <View style={[mini.iconWrap, { backgroundColor: iconColor + '22' }]}>
+          <Ionicons name={icon} size={18} color={iconColor} />
+        </View>
+        {onPress && <Ionicons name="chevron-forward" size={12} color={iconColor} />}
       </View>
       <Text style={mini.value}>{value}</Text>
       <Text style={mini.label}>{label}</Text>
-    </View>
+    </>
+  );
+  return onPress ? (
+    <TouchableOpacity style={style} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress}>
+      {content}
+    </TouchableOpacity>
+  ) : (
+    <View style={style}>{content}</View>
   );
 }
 
 const mini = StyleSheet.create({
   card:     { flex: 1, borderRadius: 16, padding: 14, gap: 8 },
+  iconRow:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   iconWrap: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   value:    { fontSize: 20, fontWeight: '800', color: INK },
   label:    { fontSize: 11, color: INK2, fontWeight: '600' },
@@ -361,7 +375,9 @@ export const AdminDashboardScreen: React.FC<Props> = ({ onLogout }) => {
           </View>
         )}
 
-        {/* ── Atalhos (primeiro, para não precisar rolar o painel inteiro) ── */}
+        <AdminOnlineUsersCard />
+
+        {/* ── Atalhos ── */}
         <Text style={st.sectionLabel}>Gerenciar</Text>
         <View style={st.tilesGrid}>
           <NavTile
@@ -422,14 +438,17 @@ export const AdminDashboardScreen: React.FC<Props> = ({ onLogout }) => {
             <MiniCard
               label="Hoje" value={stats?.newUsersToday ?? 0}
               icon="person-add-outline" bg="#F0FDF4" iconColor="#16A34A"
+              onPress={() => navigation.navigate('AdminUsers', { registrationPeriod: 'today' })}
             />
             <MiniCard
               label="Esta semana" value={stats?.newUsersWeek ?? 0}
               icon="trending-up-outline" bg="#EFF6FF" iconColor={colors.indigo}
+              onPress={() => navigation.navigate('AdminUsers', { registrationPeriod: 'week' })}
             />
             <MiniCard
               label="Este mês" value={stats?.newUsersMonth ?? 0}
               icon="calendar-outline" bg="#FFF7ED" iconColor="#EA580C"
+              onPress={() => navigation.navigate('AdminUsers', { registrationPeriod: 'month' })}
             />
           </View>
           </>
@@ -517,7 +536,13 @@ export const AdminDashboardScreen: React.FC<Props> = ({ onLogout }) => {
                   {subDash.byPlatform.map((p, i) => (
                     <React.Fragment key={p.platform || i}>
                       {i > 0 && <View style={st.divider} />}
-                      <View style={st.userRow}>
+                      <TouchableOpacity
+                        style={st.userRow}
+                        activeOpacity={0.75}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${p.platform === 'unknown' ? 'Sem informação' : p.platform}, ${p.subscriberCount} assinantes`}
+                        onPress={() => navigation.navigate('AdminUsers', { subscriptionPlatform: p.platform })}
+                      >
                         <View style={st.avatar}>
                           <Ionicons
                             name={
@@ -529,11 +554,12 @@ export const AdminDashboardScreen: React.FC<Props> = ({ onLogout }) => {
                           />
                         </View>
                         <View style={{ flex: 1 }}>
-                          <Text style={st.userName} numberOfLines={1}>{p.platform || 'Desconhecido'}</Text>
+                          <Text style={st.userName} numberOfLines={1}>{p.platform === 'unknown' ? 'Sem informação' : p.platform}</Text>
                           <Text style={st.userEmail}>{p.subscriberCount} assinantes</Text>
                         </View>
                         <Text style={st.revenueText}>{fmtBRL(p.totalBRL)}</Text>
-                      </View>
+                        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                      </TouchableOpacity>
                     </React.Fragment>
                   ))}
                 </View>
@@ -608,18 +634,22 @@ export const AdminDashboardScreen: React.FC<Props> = ({ onLogout }) => {
               <MiniCard
                 label="iOS" value={stats.iosUsers ?? 0}
                 icon="logo-apple" bg="#F3F4F6" iconColor="#111827"
+                onPress={() => navigation.navigate('AdminUsers', { signupPlatform: 'ios' })}
               />
               <MiniCard
                 label="Android" value={stats.androidUsers ?? 0}
                 icon="logo-google-playstore" bg="#F0FDF4" iconColor="#16A34A"
+                onPress={() => navigation.navigate('AdminUsers', { signupPlatform: 'android' })}
               />
               <MiniCard
                 label="Web" value={stats.webUsers ?? 0}
                 icon="globe-outline" bg="#EFF6FF" iconColor={colors.indigo}
+                onPress={() => navigation.navigate('AdminUsers', { signupPlatform: 'web' })}
               />
               <MiniCard
                 label="Sem info" value={stats.unknownPlatformUsers ?? 0}
                 icon="help-circle-outline" bg="#FFF7ED" iconColor="#EA580C"
+                onPress={() => navigation.navigate('AdminUsers', { signupPlatform: 'unknown' })}
               />
             </View>
           </>

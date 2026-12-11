@@ -1,6 +1,7 @@
 import { PremiumFeature, LimitedFeature } from '../premium/limits';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { Sale } from '../../domain/entities/Sale';
+import type { AdminStackParamList } from '../screens/admin/types';
 
 export type PaywallTrigger =
   | { kind: 'limit'; feature: LimitedFeature; current: number; limit?: number; blocked?: boolean }
@@ -61,7 +62,7 @@ export type RootStackParamList = {
   SupportChat: undefined;
   MyPlan: undefined;
   AdminDashboard: undefined;
-  AdminUsers: undefined;
+  AdminUsers: AdminStackParamList['AdminUsers'];
   AdminLogs: undefined;
   AdminUserDetail: { userId: string };
   AdminPix: undefined;

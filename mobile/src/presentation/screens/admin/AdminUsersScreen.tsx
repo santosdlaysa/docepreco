@@ -8,10 +8,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { adminApi, AdminUser } from '../../../data/api/adminApi';
+import { adminApi, AdminUser, AdminRegistrationPeriod, AdminSignupPlatform } from '../../../data/api/adminApi';
 import { AdminStackParamList } from './types';
 
 type Nav = NativeStackNavigationProp<AdminStackParamList>;
+
+const REGISTRATION_PERIOD_LABELS: Record<AdminRegistrationPeriod, string> = {
+  today: 'Últimas 24 horas',
+  week: 'Últimos 7 dias',
+  month: 'Este mês',
+};
+const SIGNUP_PLATFORM_LABELS: Record<AdminSignupPlatform, string> = {
+  ios: 'iOS',
+  android: 'Android',
+  web: 'Web',
+  unknown: 'Sem informação',
+};
 
 // Rótulos amigáveis para a origem do pagamento (premium_platform)
 const PLATFORM_LABELS: Record<string, string> = {
@@ -20,6 +32,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   manual: 'Manual',
   card: 'Cartão',
   pix: 'PIX',
+  unknown: 'Sem informação',
 };
 const platformLabel = (p: string) => PLATFORM_LABELS[p] ?? p;
 const PLATFORM_OPTIONS = ['ios', 'android', 'manual', 'card', 'pix'];
@@ -56,7 +69,7 @@ const FILTER_OPTIONS: Record<FilterKind, { value: string | null; label: string }
 export const AdminUsersScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<AdminStackParamList, 'AdminUsers'>>();
-  const subscriptionStatus = route.params?.subscriptionStatus;
+  const { subscriptionStatus, registrationPeriod, signupPlatform, subscriptionPlatform } = route.params ?? {};
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [search, setSearch] = useState('');
   const [platform, setPlatform] = useState<string | null>(null);
@@ -65,13 +78,24 @@ export const AdminUsersScreen: React.FC = () => {
   const [openFilter, setOpenFilter] = useState<FilterKind | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const latestRequest = useRef(0);
 
   const load = useCallback(async (q?: string) => {
+    const request = ++latestRequest.current;
+    setLoadFailed(false);
     try {
-      const data = await adminApi.listUsers(q);
-      setUsers(data);
-    } catch {}
-  }, []);
+      const data = await adminApi.listUsers(q, { registrationPeriod, signupPlatform, subscriptionPlatform });
+      if (request === latestRequest.current) setUsers(data);
+    } catch {
+      if (request === latestRequest.current) setLoadFailed(true);
+    } finally {
+      if (request === latestRequest.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  }, [registrationPeriod, signupPlatform, subscriptionPlatform]);
 
   // Lista exibida: aplica os filtros de plataforma e plano sobre os usuários carregados
   const filtered = useMemo(() => {
@@ -113,29 +137,36 @@ export const AdminUsersScreen: React.FC = () => {
     return arr;
   }, [filtered, sortBy]);
 
-  useEffect(() => { load().finally(() => setLoading(false)); }, [load]);
-
-  // Debounce search — envia para API após 400ms. Pula a 1ª execução: o carregamento
-  // inicial já é feito acima (antes a lista inteira era baixada duas vezes ao abrir).
-  const firstSearchRun = useRef(true);
   useEffect(() => {
-    if (firstSearchRun.current) { firstSearchRun.current = false; return; }
-    const t = setTimeout(() => load(search || undefined), 400);
+    if (!search) {
+      void load();
+      return;
+    }
+    const t = setTimeout(() => void load(search), 400);
     return () => clearTimeout(t);
-  }, [search]);
+  }, [load, search]);
 
   const renderUser = useCallback(({ item: u }: { item: AdminUser }) => (
     <UserRow user={u} onPress={() => navigation.navigate('AdminUserDetail', { userId: u.id })} />
   ), [navigation]);
 
-  const onRefresh = async () => { setRefreshing(true); await load(search || undefined); setRefreshing(false); };
+  const onRefresh = () => {
+    setRefreshing(true);
+    void load(search || undefined);
+  };
 
   const filterFields: { kind: FilterKind; label: string; selected: string; active: boolean }[] = [
     { kind: 'platform', label: 'Plataforma', selected: platform ? platformLabel(platform) : 'Todas', active: platform !== null },
     { kind: 'plan', label: 'Plano', selected: planTier ? planTierLabel(planTier) : 'Todos', active: planTier !== null },
     { kind: 'sort', label: 'Ordenar por', selected: SORT_OPTIONS.find(option => option.key === sortBy)?.label ?? 'Mais recentes', active: sortBy !== 'recent' },
   ];
+  const listFilters = signupPlatform || subscriptionPlatform ? filterFields.filter(field => field.kind !== 'platform') : filterFields;
   const selectedValue = openFilter === 'platform' ? platform : openFilter === 'plan' ? planTier : sortBy;
+
+  const listTitle = signupPlatform ? 'Cadastros por plataforma' : subscriptionPlatform ? 'Assinantes por plataforma' : 'Novos cadastros';
+  const listSubtitle = signupPlatform ? SIGNUP_PLATFORM_LABELS[signupPlatform]
+    : subscriptionPlatform ? `Histórico · ${platformLabel(subscriptionPlatform)}`
+    : registrationPeriod ? REGISTRATION_PERIOD_LABELS[registrationPeriod] : undefined;
 
   const selectOption = (value: string | null) => {
     if (openFilter === 'platform') setPlatform(value);
@@ -150,7 +181,14 @@ export const AdminUsersScreen: React.FC = () => {
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.title}>{subscriptionStatus === 'active' ? `Assinantes ativos (${sorted.length})` : subscriptionStatus === 'expiring' ? `Assinaturas expirando (${sorted.length})` : subscriptionStatus === 'expired' ? `Assinaturas expiradas (${sorted.length})` : 'Usuários'}</Text>
+        {listSubtitle ? (
+          <View style={styles.headerContent}>
+            <Text style={styles.title}>{listTitle}</Text>
+            <Text style={styles.listSubtitle}>{listSubtitle}</Text>
+          </View>
+        ) : (
+          <Text style={[styles.title, styles.headerContent]}>{subscriptionStatus === 'active' ? `Assinantes ativos (${sorted.length})` : subscriptionStatus === 'expiring' ? `Assinaturas expirando (${sorted.length})` : subscriptionStatus === 'expired' ? `Assinaturas expiradas (${sorted.length})` : 'Usuários'}</Text>
+        )}
         <View style={styles.countBadge}>
           <Text style={styles.countText}>{sorted.length}</Text>
         </View>
@@ -173,7 +211,7 @@ export const AdminUsersScreen: React.FC = () => {
       </View>
 
       <View style={styles.filters}>
-        {filterFields.map(field => (
+        {listFilters.map(field => (
           <TouchableOpacity
             key={field.kind}
             accessibilityRole="button"
@@ -197,7 +235,7 @@ export const AdminUsersScreen: React.FC = () => {
           <SafeAreaView style={styles.optionSheet} edges={['bottom']}>
             <View style={styles.optionHeader}>
               <Text style={styles.optionTitle}>
-                {filterFields.find(field => field.kind === openFilter)?.label}
+                {listFilters.find(field => field.kind === openFilter)?.label}
               </Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar opções" onPress={() => setOpenFilter(null)} hitSlop={10}>
                 <Ionicons name="close" size={22} color={colors.text} />
@@ -220,6 +258,15 @@ export const AdminUsersScreen: React.FC = () => {
         </View>
       </Modal>
 
+      {loadFailed && (
+        <View style={styles.loadError}>
+          <Text style={styles.loadErrorMessage} accessibilityRole="alert">Não foi possível carregar a lista de usuários.</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={onRefresh}>
+            <Text style={styles.retry}>Tentar novamente</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {loading ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
       ) : (
@@ -235,11 +282,11 @@ export const AdminUsersScreen: React.FC = () => {
           windowSize={7}
           removeClippedSubviews
           keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
+          ListEmptyComponent={loadFailed ? null : (
             <View style={{ padding: 40, alignItems: 'center' }}>
-              <Text style={{ color: colors.textMuted }}>Nenhum usuário encontrado</Text>
+              <Text style={{ color: colors.textMuted }}>{registrationPeriod || signupPlatform ? 'Nenhum cadastro encontrado' : 'Nenhum usuário encontrado'}</Text>
             </View>
-          }
+          )}
         />
       )}
     </SafeAreaView>
@@ -269,7 +316,12 @@ const UserRow = React.memo(({ user: u, onPress }: { user: AdminUser; onPress: ()
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', padding: 20, paddingBottom: 12, gap: 12 },
-  title: { flex: 1, fontSize: 22, fontWeight: '800', color: colors.text },
+  title: { fontSize: 22, fontWeight: '800', color: colors.text },
+  headerContent: { flex: 1 },
+  listSubtitle: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
+  loadError: { alignItems: 'center', gap: 8, marginHorizontal: 20, marginVertical: 12 },
+  loadErrorMessage: { color: colors.error, textAlign: 'center' },
+  retry: { color: colors.primary, fontWeight: '700' },
   countBadge: { backgroundColor: colors.border, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   countText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
   searchWrap: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 20, marginBottom: 12, backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border },
