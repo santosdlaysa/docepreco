@@ -24,7 +24,7 @@ import { getLivePixPromo } from '../../infrastructure/services/pixPromoService';
 import { getActiveTier } from '../../domain/services/premium';
 import { getPixAmountCents } from './PlanConfigController';
 import { isValidEmail, INVALID_ACCOUNT_EMAIL_ERROR } from '../../domain/services/email';
-import { issueEfiSubscriptionPix, reconcileEfiSubscriptionPix, usesEfiForWebPix } from '../../infrastructure/services/efiSubscriptionPix';
+import { issueEfiSubscriptionPix, reconcileEfiSubscriptionPix, usesEfiForSubscriptionPix } from '../../infrastructure/services/efiSubscriptionPix';
 
 const userRepo = new PostgresUserRepository();
 const pushTokenRepo = new PostgresPushTokenRepository();
@@ -104,9 +104,17 @@ export class PixController {
       cycle?: 'monthly' | 'annual';
     };
     const tier: 'premium' | 'master' = planTier === 'master' ? 'master' : 'premium';
-    const useEfi = webCheckout && usesEfiForWebPix() && manualConfirmation !== true;
-    const efiCycle = useEfi && (cycle === 'monthly' || cycle === 'annual') ? cycle : null;
-    if (useEfi && (!efiCycle || (planTier !== 'premium' && planTier !== 'master') || (tier === 'master' && efiCycle !== 'monthly'))) {
+    const useEfi = usesEfiForSubscriptionPix() && manualConfirmation !== true;
+    let requestedCycle = cycle;
+    if (useEfi && cycle === undefined && !webCheckout) {
+      // Installed versions send the plan label instead of a separate cycle.
+      const legacyLabel = typeof planLabel === 'string' ? planLabel.trim().toLowerCase() : planLabel;
+      if (legacyLabel === 'mensal' || legacyLabel === undefined) requestedCycle = 'monthly';
+      if (legacyLabel === 'anual') requestedCycle = 'annual';
+    }
+    const efiCycle = useEfi && (requestedCycle === 'monthly' || requestedCycle === 'annual') ? requestedCycle : null;
+    const validTier = planTier === 'premium' || planTier === 'master' || (!webCheckout && planTier === undefined);
+    if (useEfi && (!efiCycle || !validTier || (tier === 'master' && efiCycle !== 'monthly'))) {
       res.status(400).json({ success: false, error: 'Selecione um plano e um período válidos.' });
       return;
     }
@@ -478,6 +486,8 @@ export class PixController {
     }
 
     try {
+      await expireSubscriptionPixRequests(userId);
+      await reconcileEfiSubscriptionPix(userId);
       const calc = await this.computeUpgrade(userId);
       if (!calc.ok) {
         res.status(calc.status).json({ success: false, error: calc.error, message: calc.message });
@@ -488,9 +498,8 @@ export class PixController {
       const user = await userRepo.findById(userId);
 
       // Reaproveita um pedido de upgrade ainda pendente e com o mesmo valor (evita QR duplicado).
-      await expireSubscriptionPixRequests(userId);
       const existing = await pool.query(
-        `SELECT id, status, amount_cents, mp_qr_code, mp_qr_code_base64, mp_payment_id, efi_cycle,
+        `SELECT id, status, plan_label, amount_cents, mp_qr_code, mp_qr_code_base64, mp_payment_id, efi_cycle,
                 (${subscriptionPixDeadlineSql} <= NOW()) AS past_deadline,
                 ${subscriptionPixManualSql} AS requires_manual_review FROM pix_requests
          WHERE user_id = $1 AND status = 'pending' AND product_type = 'subscription' AND plan_tier = 'master'
@@ -498,7 +507,27 @@ export class PixController {
         [userId]
       );
       const pending = existing.rows[0];
-      if (pending?.requires_manual_review || pending?.efi_cycle) {
+      if (pending?.efi_cycle || (usesEfiForSubscriptionPix() && !pending)) {
+        if (pending && (pending.past_deadline || pending.plan_label !== label || pending.amount_cents !== diffCents)) {
+          res.status(409).json({ success: false, error: PIX_ALREADY_PENDING });
+          return;
+        }
+        // Preserve the existing 30-day upgrade rule. Approval keeps any later expiration.
+        const request = pending ?? await reserveSubscriptionPix(userId, label, 'master', diffCents, null, false, 'monthly');
+        if (!request) {
+          res.status(409).json({ success: false, error: PIX_ALREADY_PENDING });
+          return;
+        }
+        try {
+          const data = await issueEfiSubscriptionPix(request.id, diffCents);
+          res.status(pending ? 200 : 201).json({ success: true, data: { ...data, diff_cents: diffCents, master_cents: masterCents } });
+        } catch (error) {
+          console.error('[PIX Efí] Falha ao gerar o upgrade:', error);
+          res.status(503).json({ success: false, error: 'Não foi possível gerar o Pix agora. Tente novamente.' });
+        }
+        return;
+      }
+      if (pending?.requires_manual_review) {
         res.status(409).json({ success: false, error: PIX_ALREADY_PENDING });
         return;
       }

@@ -8,7 +8,8 @@ type PendingRequest = { id: string; amount_cents: number; past_deadline: boolean
 const expirationSeconds = SUBSCRIPTION_PIX_TTL_MINUTES * 60;
 const txidFor = (id: string) => id.replace(/-/g, '');
 
-export function usesEfiForWebPix(): boolean {
+// Keep the deployed environment key for the provider used by all checkouts.
+export function usesEfiForSubscriptionPix(): boolean {
   return process.env.WEB_SUBSCRIPTION_PIX_PROVIDER === 'efi';
 }
 
@@ -97,7 +98,7 @@ async function reconcileRequest(row: PendingRequest): Promise<void> {
 }
 
 export async function reconcileEfiSubscriptionPix(userId?: string): Promise<void> {
-  if (!process.env.EFI_PIX_ENVIRONMENT && !usesEfiForWebPix()) return;
+  if (!process.env.EFI_PIX_ENVIRONMENT && !usesEfiForSubscriptionPix()) return;
   const result = await pool.query<PendingRequest>(
     `SELECT id, amount_cents, (COALESCE(expires_at, created_at + make_interval(secs => $2)) <= NOW()) AS past_deadline
      FROM pix_requests WHERE status = 'pending' AND efi_cycle IS NOT NULL
