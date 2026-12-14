@@ -220,6 +220,7 @@
     "offerValid": "Válida até {{date}}. O valor final é confirmado ao gerar o PIX.",
     "payThisPix": "Pague este PIX e aguarde a confirmação do pagamento.",
     "pixExpired": "Este Pix venceu. Gere um novo código para continuar.",
+    "pixApproved": "Pix confirmado. Seu plano está ativo!",
     "generatingPix": "Gerando PIX…",
     "generateDiscountPix": "Gerar PIX com desconto",
     "autoActiveTitle": "Renovação automática ativa",

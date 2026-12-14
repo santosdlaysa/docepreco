@@ -478,6 +478,8 @@ export interface WinbackCampaignResult {
   offersCreated: number;
   pushSent: number;
   emailSent: number;
+  emailSkipped?: number;
+  emailError?: string;
   whatsappSent: number;
   users: Array<{ userId: string; companyName: string; push: boolean; email: boolean; whatsapp: boolean }>;
 }

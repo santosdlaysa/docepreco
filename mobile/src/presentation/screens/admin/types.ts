@@ -1,6 +1,10 @@
+import type { AdminUserListFilters } from '../../../data/api/adminApi';
+
 export type AdminStackParamList = {
   AdminDashboard: undefined;
-  AdminUsers: { subscriptionStatus?: 'active' | 'expiring' | 'expired' } | undefined;
+  AdminUsers: (AdminUserListFilters & {
+    subscriptionStatus?: 'active' | 'expiring' | 'expired';
+  }) | undefined;
   AdminLogs: undefined;
   AdminUserDetail: { userId: string };
   AdminPix: undefined;
