@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { pool } from '../../infrastructure/database/connection';
 import { DEFAULT_QR_MONTHLY, DEFAULT_QR_ANNUAL } from './pixQrDefaults';
 import { AdBannerConfig, DEFAULT_AD_BANNER } from './adBannerDefaults';
+import { usesEfiForWebPix } from '../../infrastructure/services/efiSubscriptionPix';
 
 interface PixPlanConfig {
   /** Valor em centavos (ex.: 1490 = R$ 14,90). */
@@ -165,7 +166,7 @@ export class PlanConfigController {
             : DEFAULT_AD_BANNER.periods,
         },
       };
-      res.json({ success: true, data: config });
+      res.json({ success: true, data: { ...config, webPixDynamic: usesEfiForWebPix() } });
     } catch {
       res.status(500).json({ success: false, error: 'Erro ao buscar configuração de planos' });
     }

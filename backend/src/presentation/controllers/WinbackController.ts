@@ -2,8 +2,8 @@ import { Request, Response } from 'express';
 import { pool } from '../../infrastructure/database/connection';
 import { sendPushNotifications } from '../../infrastructure/services/pushService';
 import { PostgresPushTokenRepository } from '../../infrastructure/repositories/PostgresPushTokenRepository';
-import { sendWinbackEmail } from '../../infrastructure/services/emailService';
 import { sendWinbackWhatsAppTemplate } from '../../infrastructure/services/whatsappService';
+import { normalizeMarketingEmail, sendWinbackBroadcast } from '../../infrastructure/services/winbackEmailService';
 
 const pushTokenRepo = new PostgresPushTokenRepository();
 
@@ -142,10 +142,10 @@ export class WinbackController {
       const validUntilLabel = expiresAt.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
       let pushSent = 0;
-      let emailSent = 0;
       let whatsappSent = 0;
       let chatSent = 0;
-      const users: Array<{ userId: string; companyName: string; push: boolean; email: boolean; whatsapp: boolean; chat: boolean }> = [];
+      const users: Array<{ userId: string; companyName: string; offerId: string; emailAddress: string;
+        push: boolean; email: boolean; whatsapp: boolean; chat: boolean }> = [];
 
       for (const user of eligible) {
         // Substitui a oferta anterior atomicamente e preserva o histórico de envios.
@@ -195,7 +195,6 @@ export class WinbackController {
         const discountedCents = Math.max(0, Math.round(fullCents * (100 - discountPercent) / 100));
 
         let pushOk = false;
-        let emailOk = false;
         let whatsOk = false;
 
         // Push (best effort — muitos expirados podem não ter mais o app)
@@ -212,21 +211,6 @@ export class WinbackController {
           }
         } catch (err) {
           console.error(`[Winback] Push falhou para ${user.email}:`, err);
-        }
-
-        // E-mail
-        try {
-          await sendWinbackEmail(user.email, user.company_name, {
-            discountPercent,
-            fullPriceLabel: formatBRL(fullCents),
-            discountedPriceLabel: formatBRL(discountedCents),
-            validUntilLabel,
-          });
-          emailOk = true;
-          // Resend rate limit
-          await new Promise(r => setTimeout(r, 200));
-        } catch (err) {
-          console.error(`[Winback] E-mail falhou para ${user.email}:`, err);
         }
 
         // WhatsApp: somente template de marketing aprovado e contato com opt-in.
@@ -246,20 +230,64 @@ export class WinbackController {
         }
 
         await pool.query(
-          `UPDATE winback_offers SET push_sent = $1, email_sent = $2, whatsapp_sent = $3 WHERE id = $4`,
-          [pushOk, emailOk, whatsOk, offerId]
+          `UPDATE winback_offers SET push_sent = $1, whatsapp_sent = $2 WHERE id = $3`,
+          [pushOk, whatsOk, offerId]
         );
 
         if (pushOk) pushSent++;
-        if (emailOk) emailSent++;
         if (whatsOk) whatsappSent++;
         if (includeChat) chatSent++;
-        users.push({ userId: user.id, companyName: user.company_name, push: pushOk, email: emailOk, whatsapp: whatsOk, chat: includeChat });
+        users.push({ userId: user.id, companyName: user.company_name, offerId, emailAddress: normalizeMarketingEmail(user.email),
+          push: pushOk, email: false, whatsapp: whatsOk, chat: includeChat });
+      }
+
+      let emailSent = 0;
+      let emailBroadcastId: string | null = null;
+      let emailError: string | undefined;
+      if (users.length > 0) {
+        try {
+          const broadcast = await sendWinbackBroadcast(
+            users.map(user => user.emailAddress),
+            { discountPercent, validUntilLabel },
+            async emails => {
+              const selectedOffers = users.filter(user => emails.has(user.emailAddress));
+              const { rows } = await pool.query<{ id: string; email: string }>(
+                `SELECT w.id, u.email FROM winback_offers w JOIN users u ON u.id = w.user_id
+                 WHERE w.id = ANY($1::uuid[]) AND w.status = 'active' AND w.expires_at > NOW()
+                   AND u.is_premium = FALSE AND u.premium_until <= NOW()`,
+                [selectedOffers.map(offer => offer.offerId)]
+              );
+              const currentEmails = new Map(rows.map(row => [row.id, normalizeMarketingEmail(row.email)]));
+              if (selectedOffers.some(offer => currentEmails.get(offer.offerId) !== offer.emailAddress)) {
+                throw new Error('A lista mudou durante a preparação. Confira os ex-assinantes antes de reenviar.');
+              }
+            }
+          );
+          emailBroadcastId = broadcast.broadcastId;
+          emailSent = broadcast.queuedEmails.size;
+
+          if (emailSent > 0) {
+            const acceptedOfferIds: string[] = [];
+            users.forEach(user => {
+              if (!broadcast.queuedEmails.has(user.emailAddress)) return;
+              user.email = true;
+              acceptedOfferIds.push(user.offerId);
+            });
+            await pool.query('UPDATE winback_offers SET email_sent = TRUE WHERE id = ANY($1::uuid[])', [acceptedOfferIds]);
+          }
+        } catch (error) {
+          console.error('[Winback] Falha no e-mail da campanha:', error);
+          emailError = emailBroadcastId
+            ? 'O Resend aceitou a campanha, mas não foi possível atualizar o histórico de e-mails.'
+            : error instanceof Error ? error.message : 'Não foi possível enfileirar os e-mails no Resend.';
+        }
       }
 
       res.json({
         success: true,
-        data: { total: eligible.length, offersCreated: users.length, pushSent, emailSent, whatsappSent, chatSent, users },
+        data: { total: eligible.length, offersCreated: users.length, pushSent, emailSent, emailBroadcastId, emailError,
+          emailSkipped: users.filter(user => !user.email).length, whatsappSent, chatSent,
+          users: users.map(({ offerId, emailAddress, ...user }) => user) },
       });
     } catch (error) {
       console.error('[Winback] Send campaign error:', error);

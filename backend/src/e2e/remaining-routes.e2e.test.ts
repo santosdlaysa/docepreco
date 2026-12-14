@@ -94,6 +94,7 @@ const adminRoutesCases: RouteCase[] = [
 
 const userCases: RouteCase[] = [
   ['post', '/pix/request'],
+  ['post', '/pix/web/request'],
   ['get', '/pix/status'],
   ['post', '/premium/sync'],
   ['post', '/premium/trial'],

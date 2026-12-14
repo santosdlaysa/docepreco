@@ -72,6 +72,7 @@ export function SubscribeModal({
   }, [source, initialTier]);
 
   const [config, setConfig] = useState<PixConfig | null>(null);
+  const [webPixDynamic, setWebPixDynamic] = useState(false);
   const [slotLoading, setSlotLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -129,19 +130,25 @@ export function SubscribeModal({
     const interval = setInterval(async () => {
       try {
         const latest = await userApi.getPixStatus();
-        if (!active || latest?.id !== activePixId || latest.status !== 'expired') return;
+        if (!active || latest?.id !== activePixId || (latest.status !== 'expired' && latest.status !== 'approved')) return;
         setStatus(null);
         setCouponQr(null);
         setOfferQr(null);
         setUpgradeQr(null);
         setCopied(false);
-        toast.error(t('subscribe.pixExpired'));
+        if (latest.status === 'approved') {
+          toast.success(t('subscribe.pixApproved'));
+          await refresh();
+          onClose();
+        } else {
+          toast.error(t('subscribe.pixExpired'));
+        }
       } catch {
         // Retry on the next poll.
       }
     }, 5000);
     return () => { active = false; clearInterval(interval); };
-  }, [activePixId, t]);
+  }, [activePixId, t, refresh, onClose, toast]);
 
   useEffect(() => {
     let active = true;
@@ -155,9 +162,10 @@ export function SubscribeModal({
         ]);
         if (!active) return;
         setConfig(cfg?.pix ?? null);
+        setWebPixDynamic(cfg?.webPixDynamic === true);
         setOffer(discountOffer);
-        if (st?.amount_cents === LEGACY_MONTHLY_CENTS && st?.plan_tier !== 'master') setLegacyMonthly(true);
-        if (st && st.status === 'pending' && !discountOffer) setStatus(st);
+        if (st?.legacy_monthly || (!st?.automatic_confirmation && st?.amount_cents === LEGACY_MONTHLY_CENTS && st?.plan_tier !== 'master')) setLegacyMonthly(true);
+        if (st?.status === 'pending' && (st.automatic_confirmation ? st.mp_qr_code : !discountOffer)) setStatus(st);
         if (up?.eligible && up.diffCents && up.diffCents > 0) setUpgradeDiff(up.diffCents);
       } catch {
         if (active) setLoadError(true);
@@ -220,13 +228,14 @@ export function SubscribeModal({
     }
   };
 
-  const generateOfferPix = async () => {
+  const generatePlanPix = async () => {
     trackCheckout();
     setSubmitting(true);
     try {
-      const result = await userApi.createPixRequest(`Plano ${TIER_META[tier].label} ${effectiveCycle === 'monthly' ? 'mensal' : 'anual'}`, selected.amountCents, tier);
+      const result = await userApi.createPixRequest(`Plano ${TIER_META[tier].label} ${effectiveCycle === 'monthly' ? 'mensal' : 'anual'}`, selected.amountCents, tier, undefined, false, webPixDynamic ? effectiveCycle : undefined);
       if (!result.mp_qr_code) throw new Error(t('subscribe.discountPixError'));
-      setOfferQr(result);
+      if (offer) setOfferQr(result);
+      else setStatus(result);
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -272,7 +281,7 @@ export function SubscribeModal({
     setSubmitting(true);
     try {
       const label = `Plano ${TIER_META[tier].label} ${effectiveCycle === 'monthly' ? 'mensal' : 'anual'}`;
-      const result = await userApi.createPixRequest(label, selected.amountCents, tier, coupon.code);
+      const result = await userApi.createPixRequest(label, selected.amountCents, tier, coupon.code, false, webPixDynamic ? effectiveCycle : undefined);
       if (!result.mp_qr_code) throw new Error(t('subscribe.discountPixError'));
       setCouponQr(result);
     } catch (err) {
@@ -347,6 +356,15 @@ export function SubscribeModal({
           </div>
         ) : loadError ? (
           <p role="alert" className="text-sm text-red-500">{t('subscribe.loadErrorInline')}</p>
+        ) : status?.status === 'pending' && (status.automatic_confirmation || webPixDynamic) && status.mp_qr_code ? (
+          <PixPayBlock
+            qrBase64={status.mp_qr_code_base64}
+            copyPaste={status.mp_qr_code}
+            priceLabel={fmtCents(status.amount_cents ?? 0)}
+            copied={copied}
+            onCopy={() => copy(status.mp_qr_code!)}
+            hint={t('subscribe.payAutoConfirm')}
+          />
         ) : status && status.status === 'pending' ? (
           <div className="bg-amber-50 dark:bg-amber-900/30 rounded-xl p-4 text-center">
             <Clock size={28} className="mx-auto text-amber-500 mb-2" />
@@ -550,7 +568,7 @@ export function SubscribeModal({
                       qrBase64={offerQr.mp_qr_code_base64} copyPaste={offerQr.mp_qr_code}
                       priceLabel={fmtCents(offerQr.amount_cents!)} copied={copied}
                       onCopy={() => copy(offerQr.mp_qr_code!)} hint={t('subscribe.payThisPix')} />
-                      : <button onClick={generateOfferPix} disabled={submitting}
+                      : <button onClick={generatePlanPix} disabled={submitting}
                         className="w-full rounded-lg bg-primary-500 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
                         {submitting ? t('subscribe.generatingPix') : t('subscribe.generateDiscountPix')}
                       </button>}
@@ -604,6 +622,11 @@ export function SubscribeModal({
                       {submitting ? t('subscribe.generatingPix') : t('subscribe.generatePixOf', { price: fmtCents(couponCents!) })}
                     </button>
                   )
+                ) : webPixDynamic ? (
+                  <button onClick={generatePlanPix} disabled={submitting}
+                    className="w-full rounded-lg bg-primary-500 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+                    {submitting ? t('subscribe.generatingPix') : t('subscribe.generatePixOf', { price: selected.priceLabel })}
+                  </button>
                 ) : selected.copyPaste ? (
                   <PixPayBlock
                     qrImage={selected.qrImage}
@@ -619,7 +642,7 @@ export function SubscribeModal({
                   </p>
                 )}
 
-                {method === 'pix' && pixMode === 'once' && !coupon && !offer && selected.copyPaste && (
+                {method === 'pix' && pixMode === 'once' && !coupon && !offer && !webPixDynamic && selected.copyPaste && (
                   <button
                     onClick={confirmPaid}
                     disabled={submitting}

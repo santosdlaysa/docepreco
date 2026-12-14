@@ -116,6 +116,7 @@ const USER_ROUTES: ProtectedRoute[] = [
   ['post', '/api/premium/sync'],
   ['post', '/api/premium/trial'],
   ['post', '/api/pix/request'],
+  ['post', '/api/pix/web/request'],
   ['get', '/api/pix/status'],
   ['get', '/api/referrals/me'],
   ['get', '/api/referrals/progress'],

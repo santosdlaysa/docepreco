@@ -14,8 +14,8 @@ import { AdminStackParamList } from './types';
 type Nav = NativeStackNavigationProp<AdminStackParamList>;
 
 const REGISTRATION_PERIOD_LABELS: Record<AdminRegistrationPeriod, string> = {
-  today: 'Últimas 24 horas',
-  week: 'Últimos 7 dias',
+  today: 'Hoje',
+  week: 'Esta semana',
   month: 'Este mês',
 };
 const SIGNUP_PLATFORM_LABELS: Record<AdminSignupPlatform, string> = {
@@ -140,10 +140,13 @@ export const AdminUsersScreen: React.FC = () => {
   useEffect(() => {
     if (!search) {
       void load();
-      return;
+      return () => { latestRequest.current++; };
     }
     const t = setTimeout(() => void load(search), 400);
-    return () => clearTimeout(t);
+    return () => {
+      latestRequest.current++;
+      clearTimeout(t);
+    };
   }, [load, search]);
 
   const renderUser = useCallback(({ item: u }: { item: AdminUser }) => (

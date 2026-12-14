@@ -399,6 +399,7 @@ export interface PlanConfigPublic {
   premiumPrice?: number;
   masterPrice?: number;
   pix?: PixConfig;
+  webPixDynamic?: boolean;
 }
 export interface PixRequestStatus {
   mp_qr_code?: string;
@@ -411,6 +412,8 @@ export interface PixRequestStatus {
   created_at: string;
   reviewed_at: string | null;
   alreadyExists?: boolean;
+  automatic_confirmation?: boolean;
+  legacy_monthly?: boolean;
 }
 
 /** Preview do upgrade Premium→Master (paga só a diferença). */
@@ -743,10 +746,10 @@ export const userApi = {
 
   // Premium / PIX
   getPlanConfig: () => req<PlanConfigPublic>('/admin/settings/plans'),
-  createPixRequest: (planLabel: string, amountCents: number, planTier: PlanTier = 'premium', couponCode?: string, manualConfirmation = false) =>
-    req<PixRequestStatus>('/pix/request', {
+  createPixRequest: (planLabel: string, amountCents: number, planTier: PlanTier = 'premium', couponCode?: string, manualConfirmation = false, cycle?: 'monthly' | 'annual') =>
+    req<PixRequestStatus>(cycle ? '/pix/web/request' : '/pix/request', {
       method: 'POST',
-      body: JSON.stringify({ planLabel, amountCents, planTier, ...(couponCode ? { couponCode } : {}), ...(manualConfirmation ? { manualConfirmation } : {}) }),
+      body: JSON.stringify({ planLabel, amountCents, planTier, cycle, ...(couponCode ? { couponCode } : {}), ...(manualConfirmation ? { manualConfirmation } : {}) }),
     }),
   /** Valida cupom de desconto; null se inválido/expirado. */
   validateCoupon: (code: string) =>

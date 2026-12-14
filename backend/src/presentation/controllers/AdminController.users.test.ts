@@ -20,10 +20,11 @@ async function listUsers(filters: Request['query']) {
 beforeEach(() => query.mockReset());
 
 it.each([
-  ['today', 'newUsersToday', "NOW() - INTERVAL '1 day'"],
-  ['week', 'newUsersWeek', "NOW() - INTERVAL '7 days'"],
-  ['month', 'newUsersMonth', "date_trunc('month', NOW())"],
-])('uses the %s dashboard cutoff for search and pagination', async (registrationPeriod, metric, cutoff) => {
+  ['today', 'newUsersToday', 'day'],
+  ['week', 'newUsersWeek', 'week'],
+  ['month', 'newUsersMonth', 'month'],
+])('uses the %s calendar cutoff for the dashboard and paginated search', async (registrationPeriod, metric, unit) => {
+  const cutoff = `date_trunc('${unit}', NOW() AT TIME ZONE 'America/Manaus') AT TIME ZONE 'America/Manaus'`;
   query.mockResolvedValue({ rows: [{}] });
   const res = { json: jest.fn() };
   await controller.getStats({} as Request, res as unknown as Response);

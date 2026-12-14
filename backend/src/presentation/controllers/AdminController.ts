@@ -18,10 +18,13 @@ import { geoLookupMany } from '../../infrastructure/services/geoService';
 
 const userRepo = new PostgresUserRepository();
 const storeRepo = new PostgresStoreRepository();
+const ADMIN_REGISTRATION_TIME_ZONE = 'America/Manaus';
+const registrationCalendarStart = (unit: 'day' | 'week' | 'month') =>
+  `date_trunc('${unit}', NOW() AT TIME ZONE '${ADMIN_REGISTRATION_TIME_ZONE}') AT TIME ZONE '${ADMIN_REGISTRATION_TIME_ZONE}'`;
 const registrationPeriodStart = {
-  today: "NOW() - INTERVAL '1 day'",
-  week: "NOW() - INTERVAL '7 days'",
-  month: "date_trunc('month', NOW())",
+  today: registrationCalendarStart('day'),
+  week: registrationCalendarStart('week'),
+  month: registrationCalendarStart('month'),
 } as const;
 const SUBSCRIPTION_PLATFORM_SQL = "COALESCE(NULLIF(pe.platform, ''), 'unknown')";
 const SUBSCRIPTION_PURCHASE_TYPES_SQL = "('INITIAL_PURCHASE', 'RENEWAL', 'UNCANCELLATION', 'PRODUCT_CHANGE', 'NON_RENEWING_PURCHASE')";
