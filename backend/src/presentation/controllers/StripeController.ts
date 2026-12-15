@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import type StripeClient from 'stripe';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const Stripe = require('stripe');
 
@@ -15,7 +16,7 @@ import { getUserRecipeLimit } from '../../domain/services/premium';
 const userRepo = new PostgresUserRepository();
 const pushTokenRepo = new PostgresPushTokenRepository();
 
-function getStripe() {
+function getStripe(): InstanceType<typeof StripeClient> {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error('STRIPE_SECRET_KEY not configured');
   return new Stripe(key, { apiVersion: '2026-05-27.dahlia' });
@@ -87,6 +88,7 @@ const STRIPE_PRICE_IDS: Record<string, Record<string, string>> = {
     annual: 'price_1Th8WI3CuHnNAoVBWXYBleVj',
   },
 };
+const DOCEPRECO_STRIPE_PRICE_IDS = new Set(Object.values(STRIPE_PRICE_IDS).flatMap(prices => Object.values(prices)));
 
 /**
  * Fim do período pago da assinatura.
@@ -131,6 +133,43 @@ const ACTIVE_STATUSES = ['active', 'trialing'];
  */
 export function isCancelScheduled(subscription: any): boolean {
   return !!subscription?.cancel_at_period_end || typeof subscription?.cancel_at === 'number';
+}
+
+async function cancelRenewalForDispute(disputeId: string): Promise<void> {
+  const stripe = getStripe();
+  // Confirma o resultado atual antes de processar uma entrega atrasada ou repetida.
+  const dispute = await stripe.disputes.retrieve(disputeId, { expand: ['charge'] });
+  if (dispute.status !== 'lost') return;
+
+  const charge = typeof dispute.charge === 'string' ? await stripe.charges.retrieve(dispute.charge) : dispute.charge;
+  if (!charge || charge.payment_method_details?.type !== 'card' || charge.amount_captured <= 0
+    || dispute.currency !== charge.currency || dispute.amount < charge.amount_captured) return;
+
+  const paymentIntent = charge.payment_intent ?? dispute.payment_intent;
+  if (!paymentIntent) return;
+
+  const invoicePayments = stripe.invoicePayments.list({
+    payment: { type: 'payment_intent', payment_intent: typeof paymentIntent === 'string' ? paymentIntent : paymentIntent.id },
+    status: 'paid',
+    expand: ['data.invoice'],
+  });
+  const subscriptionIds = new Set<string>();
+  for await (const payment of invoicePayments) {
+    const invoice = typeof payment.invoice === 'string' ? await stripe.invoices.retrieve(payment.invoice) : payment.invoice;
+    const subscriptionId = subscriptionIdOf(invoice);
+    if (subscriptionId) subscriptionIds.add(subscriptionId);
+  }
+
+  for (const subscriptionId of subscriptionIds) {
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    if (isCancelScheduled(subscription) || ['canceled', 'incomplete_expired'].includes(subscription.status)
+      || !subscription.items.data.some(item => DOCEPRECO_STRIPE_PRICE_IDS.has(item.price.id))) continue;
+
+    await stripe.subscriptions.update(subscription.id, { cancel_at_period_end: true }, {
+      idempotencyKey: `dispute-cancel-renewal-${dispute.id}-${subscription.id}`,
+    });
+    console.log(`[Stripe] Renovação de ${subscription.id} cancelada pela contestação ${dispute.id}`);
+  }
 }
 
 /** Cliente do Stripe da conta: o salvo no webhook ou, na falta, o achado pelo e-mail. */
@@ -433,6 +472,18 @@ export class StripeController {
       return;
     }
 
+    if (event.type === 'charge.dispute.closed' && event.data.object.status === 'lost') {
+      try {
+        await cancelRenewalForDispute(event.data.object.id);
+        res.json({ received: true });
+      } catch (error) {
+        console.error(`[Stripe] Falha ao cancelar renovação pela contestação (${event.id}):`,
+          error instanceof Error ? error.message : 'Erro desconhecido');
+        res.status(500).json({ error: 'Não foi possível processar a contestação.' });
+      }
+      return;
+    }
+
     // Signed, paid checkout only; session primary key makes retries idempotent.
     if (['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)
       && event.data.object?.metadata?.product === 'recipe_slot') {
@@ -519,6 +570,10 @@ export class StripeController {
           const cancelled = isCancelScheduled(subscription);
           if (cancelled !== isCancelScheduled({ ...subscription, ...prev })) {
             await notifyRenewalChange(userId, cancelled, subscription);
+            if (cancelled) {
+              res.json({ received: true });
+              return;
+            }
           }
         }
 
