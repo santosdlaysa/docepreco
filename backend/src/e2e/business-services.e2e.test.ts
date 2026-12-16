@@ -32,6 +32,10 @@ jest.mock('../infrastructure/repositories/PostgresReferralRepository', () => ({
 }));
 jest.mock('../infrastructure/services/pushService', () => ({
   sendPushNotifications: (...args: unknown[]) => sendPush(...args),
+  sendPushNotificationsDetailed: async (...args: unknown[]) => {
+    const count = await sendPush(...args);
+    return { successCount: count, successfulTokens: count ? ['push-1'] : [] };
+  },
 }));
 jest.mock('../infrastructure/services/referralService', () => ({
   processManualValidation: jest.fn().mockResolvedValue(undefined),
@@ -141,7 +145,7 @@ describe('Notificações', () => {
     expect((await admin(request(createApp()).get('/notifications'))).status).toBe(200);
     notificationRepo.create.mockResolvedValue({ id: 'n1', scheduledAt: '2026-06-20', target: 'all' });
     expect((await admin(request(createApp()).post('/notifications')).send({
-      title: 'Aviso', body: 'Mensagem', scheduledAt: '2026-06-20',
+      title: 'Aviso', body: 'Mensagem', scheduledAt: new Date(Date.now() + 86400000).toISOString(),
     })).status).toBe(201);
     expect((await admin(request(createApp()).post('/notifications')).send({ title: 'Aviso' })).status).toBe(400);
   });
@@ -205,7 +209,7 @@ describe('Configuração de planos', () => {
     });
     expect(updated.status).toBe(200);
     expect(updated.body.data.freeRecipeLimit).toBe(5);
-    expect(poolQuery).toHaveBeenCalledTimes(14);
+    expect(poolQuery).toHaveBeenCalledTimes(16);
   });
 
   it('retorna 500 quando leitura falha', async () => {

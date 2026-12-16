@@ -11,7 +11,8 @@ const ingredientRepo = { findByIds: jest.fn() };
 const userRepo = { findById: jest.fn(), countRecipes: jest.fn() };
 
 jest.mock('../infrastructure/database/connection', () => ({
-  pool: { query: (...args: unknown[]) => poolQuery(...args) },
+  pool: { query: (...args: unknown[]) => String(args[0]).includes('FROM recipe_slot_purchases')
+    ? Promise.resolve({ rows: [{ count: 0 }] }) : poolQuery(...args) },
 }));
 jest.mock('../infrastructure/repositories/PostgresRecipeRepository', () => ({
   PostgresRecipeRepository: jest.fn(() => recipeRepo),
