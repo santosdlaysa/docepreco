@@ -62,6 +62,7 @@ import storeRoutes from './presentation/routes/storeRoutes';
 import { backfillStoreCoordinates } from './infrastructure/services/geocodeBackfill';
 import { pool } from './infrastructure/database/connection';
 import { runMigrations } from './infrastructure/database/migrate';
+import { ensurePresenceColumns } from './infrastructure/database/presenceMigration';
 import { PostgresTelegramAlertRepository } from './infrastructure/repositories/PostgresTelegramAlertRepository';
 import { checkManualRenewals } from './infrastructure/services/renewalNotificationService';
 import { expireSubscriptionPixRequests } from './infrastructure/services/subscriptionPixExpiration';
@@ -281,6 +282,11 @@ async function bootstrap() {
       await runMigrations();
     } catch (migrationError) {
       console.error('[Migration] Falhou (deadlock ou concorrência) — servidor sobe mesmo assim:', (migrationError as Error).message);
+      try {
+        await ensurePresenceColumns();
+      } catch (presenceError) {
+        console.error('[Migration] Falha ao preparar colunas de presença:', presenceError);
+      }
     }
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
