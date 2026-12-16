@@ -22,9 +22,14 @@ export async function issueEfiSubscriptionPix(id: string, amountCents: number) {
   if (!(expiresAt.getTime() > Date.now())) throw new Error('O Pix da Efí expirou.');
   const qrImage = await QRCode.toBuffer(charge.pixCopiaECola, { width: 280, margin: 2 });
   const result = await pool.query(
-    `UPDATE pix_requests SET mp_qr_code = $2, mp_qr_code_base64 = $3, expires_at = $4
-     WHERE id = $1 AND efi_cycle IS NOT NULL AND status = 'pending'
-     RETURNING id, status, amount_cents, created_at, reviewed_at, mp_qr_code, mp_qr_code_base64, TRUE AS automatic_confirmation`,
+    `WITH previous AS (
+       SELECT id, mp_qr_code IS NULL AS first_issue FROM pix_requests
+       WHERE id = $1 AND efi_cycle IS NOT NULL AND status = 'pending' FOR UPDATE
+     )
+     UPDATE pix_requests p SET mp_qr_code = $2, mp_qr_code_base64 = $3, expires_at = $4
+     FROM previous WHERE p.id = previous.id
+     RETURNING p.id, p.status, p.amount_cents, p.created_at, p.reviewed_at, p.mp_qr_code,
+               p.mp_qr_code_base64, TRUE AS automatic_confirmation, previous.first_issue`,
     [id, charge.pixCopiaECola, qrImage.toString('base64'), expiresAt],
   );
   if (!result.rows[0]) throw new Error('A cobrança já foi processada.');

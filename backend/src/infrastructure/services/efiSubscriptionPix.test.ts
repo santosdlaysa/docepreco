@@ -50,6 +50,8 @@ test('issues a 25 minute charge and returns a QR image without replacing an exis
   expect(createCharge).toHaveBeenCalledWith(txid, 3999, 1500);
   expect(query).toHaveBeenCalledWith(expect.stringContaining('efi_cycle IS NOT NULL'),
     [id, 'pix-copy-paste', expect.stringMatching(/^iVBOR/), expect.any(Date)]);
+  expect(query.mock.calls[0][0]).toContain('mp_qr_code IS NULL AS first_issue');
+  expect(query.mock.calls[0][0]).toContain('FOR UPDATE');
 });
 
 test.each([
