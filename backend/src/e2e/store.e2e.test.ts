@@ -3,9 +3,14 @@ import request from 'supertest';
 import jwt from 'jsonwebtoken';
 
 const mockQuery = jest.fn();
+let ownerTier = 'master';
 
 jest.mock('../infrastructure/database/connection', () => ({
-  pool: { query: (...args: unknown[]) => mockQuery(...args) },
+  pool: {
+    query: (...args: unknown[]) => String(args[0]).includes('SELECT plan_tier, premium_until FROM users')
+      ? Promise.resolve({ rows: [{ plan_tier: ownerTier, premium_until: null }] }) : mockQuery(...args),
+    connect: async () => ({ query: (...args: unknown[]) => mockQuery(...args), release: () => {} }),
+  },
 }));
 
 jest.mock('../infrastructure/services/pushService', () => ({
@@ -75,6 +80,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  ownerTier = 'master';
   mockQuery.mockReset();
   // default: last_seen_at update always resolves
   mockQuery.mockImplementation((sql: string) => {
@@ -138,6 +144,13 @@ describe('Rotas da Loja Online — autenticação', () => {
       .set('Authorization', `Bearer ${expired}`);
     expect(res.status).toBe(401);
   });
+});
+
+it('bloqueia escrita na loja sem plano Master', async () => {
+  ownerTier = 'free';
+  const res = await auth('put', '/store/settings').send({ active: true });
+  expect(res.status).toBe(403);
+  expect(res.body.code).toBe('PLAN_REQUIRED');
 });
 
 // ─── GET /store/settings ───────────────────────────────────────────────────
@@ -425,10 +438,12 @@ describe('POST /public/store/:slug/orders — forma de pagamento', () => {
   function mockPublicOrderFlow(paymentMethods: string[]) {
     mockQuery.mockImplementation((sql: string) => {
       const q = String(sql);
-      if (q.includes('FROM store_settings WHERE slug')) {
+      if (q.includes('FROM store_settings st') && q.includes('WHERE st.slug')) {
         return Promise.resolve({
           rows: [{
             user_id: USER_ID,
+            owner_plan_tier: ownerTier,
+            owner_premium_until: null,
             store_name: 'Doceria Teste',
             min_order_value: null,
             delivery_fee: null,
@@ -457,6 +472,14 @@ describe('POST /public/store/:slug/orders — forma de pagamento', () => {
     items: [{ productId: PROD_ID, quantity: 2 }],
     deliveryType: 'pickup',
   };
+
+  it('oculta pedidos públicos quando a loja perde o plano Master', async () => {
+    ownerTier = 'free';
+    mockPublicOrderFlow(['pix']);
+    const res = await request(createPublicApp()).post('/public/store/doceria-teste/orders').send(baseOrder);
+    expect(res.status).toBe(404);
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes('INSERT INTO orders'))).toBe(false);
+  });
 
   it('cria pedido com forma de pagamento aceita e persiste payment_method', async () => {
     mockPublicOrderFlow(['pix', 'cash']);
