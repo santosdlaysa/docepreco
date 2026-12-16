@@ -53,6 +53,14 @@ export function formatBRLUnit(value: number): string {
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '-';
+  // Datas de venda são dias de calendário, sem horário ou fuso.
+  const calendarDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (calendarDate) {
+    const [, year, month, day] = calendarDate;
+    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    if (date.getUTCFullYear() !== Number(year) || date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) return '-';
+    return date.toLocaleDateString(getLang() === 'en' ? 'en-US' : 'pt-BR', { timeZone: 'UTC' });
+  }
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '-';
   return d.toLocaleDateString(getLang() === 'en' ? 'en-US' : 'pt-BR');
@@ -60,7 +68,8 @@ export function formatDate(iso: string | null | undefined): string {
 
 /** Data de hoje no formato YYYY-MM-DD para inputs type="date". */
 export function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 /** Converte um nome em slug de URL (sem acentos, minúsculo, com hífens). */

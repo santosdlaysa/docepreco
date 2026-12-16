@@ -13,7 +13,7 @@ export class PostgresSaleRepository implements ISaleRepository {
       whereClause += ` AND s.sale_date >= $2`;
     }
     const result = await this.db.query(`
-      SELECT s.*, COALESCE(r.name, s.product_name) AS recipe_name
+      SELECT s.*, to_char(s.sale_date, 'YYYY-MM-DD') AS sale_date, COALESCE(r.name, s.product_name) AS recipe_name
       FROM sales s
       LEFT JOIN recipes r ON r.id = s.recipe_id
       ${whereClause}
@@ -24,7 +24,7 @@ export class PostgresSaleRepository implements ISaleRepository {
 
   async findById(id: string, userId: string): Promise<Sale | null> {
     const result = await this.db.query(`
-      SELECT s.*, COALESCE(r.name, s.product_name) AS recipe_name
+      SELECT s.*, to_char(s.sale_date, 'YYYY-MM-DD') AS sale_date, COALESCE(r.name, s.product_name) AS recipe_name
       FROM sales s
       LEFT JOIN recipes r ON r.id = s.recipe_id
       WHERE s.id = $1 AND s.user_id = $2
@@ -119,7 +119,7 @@ export class PostgresSaleRepository implements ISaleRepository {
    */
   async findRecentOrderLinkedDuplicate(recipeId: string, notes: string, userId: string): Promise<Sale | null> {
     const result = await this.db.query(`
-      SELECT s.*, COALESCE(r.name, s.product_name) AS recipe_name
+      SELECT s.*, to_char(s.sale_date, 'YYYY-MM-DD') AS sale_date, COALESCE(r.name, s.product_name) AS recipe_name
       FROM sales s
       LEFT JOIN recipes r ON r.id = s.recipe_id
       WHERE s.user_id = $1 AND s.recipe_id = $2 AND s.notes = $3
@@ -149,9 +149,7 @@ export class PostgresSaleRepository implements ISaleRepository {
       salePrice: parseFloat(row.sale_price as string),
       totalRevenue: parseFloat(row.total_revenue as string),
       discount: parseFloat((row.discount as string) ?? '0'),
-      // PostgreSQL DATE is normally returned as a YYYY-MM-DD string by `pg`.
-      // If configured with a Date parser, keep its calendar date in UTC instead
-      // of converting it through the device/server timezone.
+      // A consulta retorna DATE como texto para preservar o dia em qualquer fuso.
       saleDate: mapSaleDate(row.sale_date),
       clientName: (row.client_name as string) ?? null,
       notes: row.notes as string | undefined,
