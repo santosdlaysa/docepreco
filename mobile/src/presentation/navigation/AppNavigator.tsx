@@ -30,6 +30,7 @@ import { CreateOrderScreen } from '../screens/CreateOrderScreen';
 import { ClientsScreen } from '../screens/ClientsScreen';
 import { CreateClientScreen } from '../screens/CreateClientScreen';
 import { ReportsScreen } from '../screens/ReportsScreen';
+import { FinancialAssistantScreen } from '../screens/FinancialAssistantScreen';
 import { FinanceScreen } from '../screens/FinanceScreen';
 import { PurchasesScreen } from '../screens/PurchasesScreen';
 import { CreatePurchaseScreen } from '../screens/CreatePurchaseScreen';
@@ -726,6 +727,7 @@ export function AppNavigator() {
           <Stack.Screen name="EditClient" component={CreateClientScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />
           <Stack.Screen name="Finance" component={FinanceScreen} />
+          <Stack.Screen name="FinancialAssistant" component={FinancialAssistantScreen} />
           <Stack.Screen name="Purchases" component={PurchasesScreen} />
           <Stack.Screen name="CreatePurchase" component={CreatePurchaseScreen} />
           <Stack.Screen name="Expenses" component={ExpensesScreen} />

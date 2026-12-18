@@ -43,6 +43,7 @@ export type RootStackParamList = {
   EditClient: { clientId: string };
   Reports: undefined;
   Finance: undefined;
+  FinancialAssistant: undefined;
   Purchases: undefined;
   CreatePurchase: undefined;
   Expenses: undefined;
