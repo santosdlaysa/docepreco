@@ -31,6 +31,12 @@ function eventCycle(event: SubscriptionEvent): string {
   return 'Mensal';
 }
 
+function escapeContactCsvCell(value: string | null): string {
+  const text = value ?? '';
+  const safeText = /^(\s*[=+\-@]|[\t\r\n])/.test(text) ? `'${text}` : text;
+  return `"${safeText.replace(/"/g, '""')}"`;
+}
+
 const card = 'bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/50';
 
 function StatMetric({ label, value, sub, icon: Icon, color }: {
@@ -460,10 +466,10 @@ function WinbackSection({ toast }: { toast: (msg: string, type?: 'success' | 'er
         await load();
         return;
       }
-      toast(
-        `${recipient ? `Oferta enviada para ${recipient.companyName}` : `Campanha enviada: ${result.offersCreated} ofertas`} (${result.emailSent} e-mails, ${result.pushSent} push${includeWhatsapp ? `, ${result.whatsappSent} WhatsApp` : ''}${includeChat ? `, ${result.chatSent} chats` : ''})`,
-        'success'
-      );
+      const summary = `${recipient ? `Oferta criada para ${recipient.companyName}` : `${result.offersCreated} ofertas criadas`}. ` +
+        `${result.emailSent} e-mails aceitos pelo Resend, ${result.pushSent} push${includeWhatsapp ? `, ${result.whatsappSent} WhatsApp` : ''}${includeChat ? `, ${result.chatSent} chats` : ''}.`;
+      const emailDetail = result.emailError || (result.emailSkipped ? `${result.emailSkipped} sem e-mail nesta campanha.` : '');
+      toast(emailDetail ? `${summary} ${emailDetail}` : summary, result.emailError ? 'error' : 'success');
       setConfirmOpen(false);
       load();
     } catch (e: any) {
@@ -563,7 +569,7 @@ function WinbackSection({ toast }: { toast: (msg: string, type?: 'success' | 'er
       </div>
 
       <p className="px-5 py-3 text-xs text-gray-400 border-b border-gray-100 dark:border-gray-700/50">
-        Cada cliente recebe e-mail e push com a oferta.
+        O e-mail da oferta é enviado pelo Resend aos contatos inscritos. O push vai para os dispositivos cadastrados.
         {includeChat && ' A oferta também aparece na conversa de cada cliente, com o botão de assinar.'}
         {' '}O desconto é aplicado automaticamente no PIX
         quando ela toca em "Assinar" no app — sem cupom. Ao aprovar o pagamento, a oferta vira "Resgatada".
@@ -613,7 +619,7 @@ function WinbackSection({ toast }: { toast: (msg: string, type?: 'success' | 'er
                     <td className="px-5 py-3 text-center font-semibold text-gray-900 dark:text-white whitespace-nowrap">{offer.discountPercent}%</td>
                     <td className="px-5 py-3 whitespace-nowrap">
                       <div className="flex items-center justify-center gap-2 text-gray-400">
-                        {offer.emailSent && <Mail size={14} className="text-blue-500" aria-label="E-mail enviado" />}
+                        {offer.emailSent && <Mail size={14} className="text-blue-500" aria-label="E-mail aceito pelo Resend" />}
                         {offer.pushSent && <Bell size={14} className="text-amber-500" aria-label="Push enviado" />}
                         {offer.whatsappSent && <MessageCircle size={14} className="text-emerald-500" aria-label="WhatsApp enviado" />}
                         {!offer.emailSent && !offer.pushSent && !offer.whatsappSent && '—'}
@@ -673,7 +679,7 @@ function WinbackSection({ toast }: { toast: (msg: string, type?: 'success' | 'er
             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{recipient ? 'Confirmar envio individual' : 'Confirmar campanha win-back'}</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
               Enviar oferta de <strong>{discountPercent}% de desconto</strong> (válida por {validDays} dias)
-              {' '}para <strong>{recipient ? `${recipient.companyName} (${recipient.email})` : `${eligible.length} ex-assinantes`}</strong> por e-mail e push
+              {' '}para <strong>{recipient ? `${recipient.companyName} (${recipient.email})` : `${eligible.length} ex-assinantes`}</strong> por push e e-mail para contatos inscritos
               {includeWhatsapp ? ', WhatsApp' : ''}{includeChat ? (recipient ? ' e no chat desta pessoa' : ' e no chat de cada um') : ''}?
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
@@ -719,6 +725,7 @@ export function SubscriptionsPage({ toast }: { toast: (msg: string, type?: 'succ
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [exportingContacts, setExportingContacts] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -741,6 +748,36 @@ export function SubscriptionsPage({ toast }: { toast: (msg: string, type?: 'succ
   const handleRefresh = () => {
     setRefreshing(true);
     load().finally(() => setRefreshing(false));
+  };
+
+  const handleExportFormerSubscriberContacts = async () => {
+    setExportingContacts(true);
+    try {
+      const contacts = await api.getWinbackEligible();
+      if (contacts.length === 0) {
+        toast('Nenhum ex-assinante disponível para exportar.', 'error');
+        return;
+      }
+
+      const rows = contacts.map(({ companyName, email, phone }) =>
+        [companyName, email, phone].map(escapeContactCsvCell).join(';')
+      );
+      const csv = ['Empresa;E-mail;Telefone', ...rows].join('\r\n');
+      const file = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'contatos-ex-assinantes.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      toast(`${contacts.length} ${contacts.length === 1 ? 'contato exportado' : 'contatos exportados'}.`, 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Não foi possível exportar os contatos.', 'error');
+    } finally {
+      setExportingContacts(false);
+    }
   };
 
   const handleExportCSV = (events: SubscriptionEvent[]) => {
@@ -787,14 +824,25 @@ export function SubscriptionsPage({ toast }: { toast: (msg: string, type?: 'succ
           <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Dashboard</p>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">Assinaturas</h2>
         </div>
-        <button
-          onClick={handleRefresh}
-          disabled={refreshing}
-          className={`${card} px-4 py-2 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50`}
-        >
-          <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-          Atualizar
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportFormerSubscriberContacts}
+            disabled={exportingContacts}
+            className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700 disabled:opacity-50"
+          >
+            {exportingContacts ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+            {exportingContacts ? 'Exportando contatos…' : 'Exportar contatos de ex-assinantes'}
+          </button>
+          <button
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className={`${card} px-4 py-2 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50`}
+          >
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+            Atualizar
+          </button>
+        </div>
       </div>
 
       {/* Key Metrics */}

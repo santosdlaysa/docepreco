@@ -66,6 +66,7 @@ import { ensurePresenceColumns } from './infrastructure/database/presenceMigrati
 import { PostgresTelegramAlertRepository } from './infrastructure/repositories/PostgresTelegramAlertRepository';
 import { checkManualRenewals } from './infrastructure/services/renewalNotificationService';
 import { expireSubscriptionPixRequests } from './infrastructure/services/subscriptionPixExpiration';
+import { reconcileEfiSubscriptionPix } from './infrastructure/services/efiSubscriptionPix';
 import { checkSalesSummarySchedules } from './infrastructure/services/dailySalesNotificationService';
 import { setupSwagger } from './swagger';
 import { assertRequiredSecrets } from './config/secrets';
@@ -334,7 +335,7 @@ async function bootstrap() {
 
     cron.schedule('* * * * *', async () => {
       try {
-        await expireSubscriptionPixRequests();
+        await Promise.all([expireSubscriptionPixRequests(), reconcileEfiSubscriptionPix()]);
       } catch (error) {
         console.error('[Cron] Erro ao verificar vencimentos de Pix:', error);
       }

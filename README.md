@@ -135,10 +135,15 @@ Copie os arquivos `.env.example`; nunca versione `.env` ou segredos reais.
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe | Checkout e webhook de cartão |
 | `MERCADO_PAGO_ACCESS_TOKEN`, `MERCADO_PAGO_WEBHOOK_SECRET` | PIX | Criação e confirmação de PIX |
 | `RESEND_API_KEY` | E-mail | Recuperação de senha e campanhas |
+| `RESEND_WINBACK_OPT_IN_SEGMENT_ID` | E-mail de reativação | ID do segmento com contatos que aceitaram receber ofertas |
+| `RESEND_MARKETING_POSTAL_ADDRESS` | E-mail de reativação | Endereço comercial exibido no rodapé |
+| `RESEND_MARKETING_API_KEY` | Opcional | Chave Resend com acesso completo para Broadcasts e segmentos, quando a chave de envio tem acesso restrito |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Telegram | Alertas, relatórios e comandos |
 | `ANTHROPIC_API_KEY` | Claude | Conversa `/claude` no Telegram |
 | `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE` | WhatsApp | Evolution API |
 | `ASC_ISSUER_ID`, `ASC_KEY_ID`, `ASC_PRIVATE_KEY`, `ASC_VENDOR_NUMBER` | Opcional | Dados da App Store no Telegram |
+
+No Resend, adicione ao segmento de ofertas apenas contatos que optaram por receber campanhas por e-mail. Em **Assinaturas → Campanha Win-back**, o Doce Preço cruza esse segmento com a seleção da campanha e usa um Broadcast para os endereços elegíveis. O painel exibe a aceitação pelo Resend. Acompanhe o envio e a entrega no histórico de Broadcasts do Resend.
 
 ### Clientes
 

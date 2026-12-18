@@ -24,27 +24,29 @@ import { getLivePixPromo } from '../../infrastructure/services/pixPromoService';
 import { getActiveTier } from '../../domain/services/premium';
 import { getPixAmountCents } from './PlanConfigController';
 import { isValidEmail, INVALID_ACCOUNT_EMAIL_ERROR } from '../../domain/services/email';
+import { issueEfiSubscriptionPix, reconcileEfiSubscriptionPix, usesEfiForWebPix } from '../../infrastructure/services/efiSubscriptionPix';
 
 const userRepo = new PostgresUserRepository();
 const pushTokenRepo = new PostgresPushTokenRepository();
 const bannerRepo = new PostgresBannerRepository();
 const couponRepo = new PostgresCouponRepository();
 const PIX_ALREADY_PENDING = 'Estamos verificando o Pix anterior. Tente novamente em instantes.';
+const LEGACY_MONTHLY_CENTS = 1000;
 
-async function reserveSubscriptionPix(userId: string, label: string, tier: 'premium' | 'master', amountCents: number, couponId: string | null = null, manualConfirmation = false) {
+async function reserveSubscriptionPix(userId: string, label: string, tier: 'premium' | 'master', amountCents: number, couponId: string | null = null, manualConfirmation = false, efiCycle: 'monthly' | 'annual' | null = null) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     // Serialize reservations for a user without holding the lock during a provider call.
     await client.query('SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE', [userId]);
     const inserted = await client.query<{ id: string; status: 'pending'; created_at: Date }>(
-      `INSERT INTO pix_requests (user_id, plan_label, plan_tier, amount_cents, coupon_id, manual_confirmation)
-       SELECT $1::uuid, $2, $3, $4, $5, $6
+      `INSERT INTO pix_requests (user_id, plan_label, plan_tier, amount_cents, coupon_id, manual_confirmation, efi_cycle)
+       SELECT $1::uuid, $2, $3, $4, $5, $6, $7
        WHERE NOT EXISTS (
          SELECT 1 FROM pix_requests WHERE user_id = $1 AND status = 'pending' AND product_type = 'subscription'
        )
        RETURNING id, status, created_at`,
-      [userId, label, tier, amountCents, couponId, manualConfirmation]
+      [userId, label, tier, amountCents, couponId, manualConfirmation, efiCycle]
     );
     await client.query('COMMIT');
     return inserted.rows[0];
@@ -86,21 +88,28 @@ export class PixController {
    * POST /api/pix/request
    * Body: { planLabel?: string, amountCents?: number }
    */
-  async createRequest(req: AuthRequest, res: Response): Promise<void> {
+  async createRequest(req: AuthRequest, res: Response, webCheckout = false): Promise<void> {
     const userId = req.userId;
     if (!userId) {
       res.status(401).json({ success: false, error: 'Unauthorized' });
       return;
     }
 
-    const { planLabel, amountCents, planTier, couponCode, manualConfirmation } = req.body as {
+    const { planLabel, amountCents, planTier, couponCode, manualConfirmation, cycle } = req.body as {
       planLabel?: string;
       amountCents?: number;
       planTier?: 'premium' | 'master';
       couponCode?: string;
       manualConfirmation?: boolean;
+      cycle?: 'monthly' | 'annual';
     };
     const tier: 'premium' | 'master' = planTier === 'master' ? 'master' : 'premium';
+    const useEfi = webCheckout && usesEfiForWebPix() && manualConfirmation !== true;
+    const efiCycle = useEfi && (cycle === 'monthly' || cycle === 'annual') ? cycle : null;
+    if (useEfi && (!efiCycle || (planTier !== 'premium' && planTier !== 'master') || (tier === 'master' && efiCycle !== 'monthly'))) {
+      res.status(400).json({ success: false, error: 'Selecione um plano e um período válidos.' });
+      return;
+    }
 
     // Desconto aplicado SEMPRE no servidor (o app só informa o código do cupom —
     // nunca o valor com desconto). O QR do Mercado Pago cobra o valor final.
@@ -118,7 +127,30 @@ export class PixController {
     const winbackOffer = rawWinbackOffer && rawWinbackOffer.discountPercent === best ? rawWinbackOffer : null;
     const usePromo = !winbackOffer && promo && promo.discountPercent === best ? promo : null;
     const coupon = !winbackOffer && !usePromo ? rawCoupon : null;
-    const baseCents = amountCents ?? 0;
+    let baseCents = amountCents ?? 0;
+    if (efiCycle) {
+      try {
+        const prices = await getPixAmountCents();
+        baseCents = tier === 'master'
+          ? (efiCycle === 'annual' ? prices.masterAnnual : prices.masterMonthly)
+          : prices[efiCycle];
+        if (tier === 'premium' && efiCycle === 'monthly') {
+          const latest = await pool.query<{ amount_cents: number; plan_tier: string; efi_cycle: string | null }>(
+            `SELECT amount_cents, plan_tier FROM pix_requests
+             WHERE user_id = $1 AND product_type = 'subscription' AND efi_cycle IS NULL
+             ORDER BY created_at DESC LIMIT 1`, [userId],
+          );
+          const previous = latest.rows[0];
+          if (previous?.amount_cents === LEGACY_MONTHLY_CENTS && previous.plan_tier !== 'master') {
+            baseCents = LEGACY_MONTHLY_CENTS;
+          }
+        }
+      } catch (error) {
+        console.error('[PIX Efí] Falha ao consultar o valor do plano:', error);
+        res.status(503).json({ success: false, error: 'Não foi possível consultar o valor do plano.' });
+        return;
+      }
+    }
     let discountPercent = 0;
     let discountSuffix = '';
     let couponId: string | null = null;
@@ -134,13 +166,20 @@ export class PixController {
       discountSuffix = ` • Cupom ${coupon.code} (${discountPercent}% OFF)`;
     }
     const finalCents = applyDiscount(baseCents, discountPercent);
-    const finalLabel = `${planLabel ?? 'Mensal'}${discountSuffix}`;
+    const label = efiCycle ? `Plano ${tier === 'master' ? 'Master' : 'Premium'} ${efiCycle === 'annual' ? 'anual' : 'mensal'}` : (planLabel ?? 'Mensal');
+    const finalLabel = `${label}${discountSuffix}`;
+
+    if (useEfi && (!Number.isSafeInteger(finalCents) || finalCents < 1)) {
+      res.status(400).json({ success: false, error: 'O valor do Pix precisa ser maior que zero.' });
+      return;
+    }
 
     try {
       await expireSubscriptionPixRequests(userId);
+      await reconcileEfiSubscriptionPix(userId);
       // Check if user already has a pending request
       const existing = await pool.query(
-        `SELECT id, status, plan_label, plan_tier, amount_cents, mp_qr_code, mp_qr_code_base64, mp_payment_id,
+        `SELECT id, status, plan_label, plan_tier, amount_cents, mp_qr_code, mp_qr_code_base64, mp_payment_id, efi_cycle,
                 (${subscriptionPixDeadlineSql} <= NOW()) AS past_deadline,
                 ${subscriptionPixManualSql} AS requires_manual_review,
                 (created_at > NOW() - INTERVAL '1 minute') AS recently_created
@@ -149,6 +188,34 @@ export class PixController {
         [userId]
       );
       let pending = existing.rows[0];
+      if (pending?.efi_cycle || (useEfi && !pending)) {
+        if (pending && (pending.past_deadline || pending.efi_cycle !== efiCycle || pending.amount_cents !== finalCents || pending.plan_tier !== tier)) {
+          res.status(409).json({ success: false, error: PIX_ALREADY_PENDING });
+          return;
+        }
+        const request = pending ?? await reserveSubscriptionPix(userId, finalLabel, tier, finalCents, couponId, false, efiCycle);
+        if (!request) {
+          res.status(409).json({ success: false, error: PIX_ALREADY_PENDING });
+          return;
+        }
+        if (winbackOffer) await attachPixRequest(winbackOffer.id, request.id);
+        try {
+          const { first_issue: firstIssue, ...data } = await issueEfiSubscriptionPix(request.id, finalCents);
+          if (firstIssue) {
+            try {
+              const user = await userRepo.findById(userId);
+              await notifyPixRequest(user?.companyName ?? 'Usuário', user?.email ?? '', finalLabel, finalCents);
+            } catch (notificationError) {
+              console.error('[PIX Efí] Falha ao notificar solicitação:', notificationError);
+            }
+          }
+          res.status(pending ? 200 : 201).json({ success: true, data });
+        } catch (error) {
+          console.error('[PIX Efí] Falha ao gerar o Pix:', error);
+          res.status(503).json({ success: false, error: 'Não foi possível gerar o Pix agora. Tente novamente.' });
+        }
+        return;
+      }
       if (pending?.requires_manual_review || (manualConfirmation === true && pending)) {
         if (manualConfirmation === true && pending.requires_manual_review) {
           res.json({ success: true, data: { id: pending.id, status: pending.status, alreadyExists: true } });
@@ -431,7 +498,7 @@ export class PixController {
       // Reaproveita um pedido de upgrade ainda pendente e com o mesmo valor (evita QR duplicado).
       await expireSubscriptionPixRequests(userId);
       const existing = await pool.query(
-        `SELECT id, status, amount_cents, mp_qr_code, mp_qr_code_base64, mp_payment_id,
+        `SELECT id, status, amount_cents, mp_qr_code, mp_qr_code_base64, mp_payment_id, efi_cycle,
                 (${subscriptionPixDeadlineSql} <= NOW()) AS past_deadline,
                 ${subscriptionPixManualSql} AS requires_manual_review FROM pix_requests
          WHERE user_id = $1 AND status = 'pending' AND product_type = 'subscription' AND plan_tier = 'master'
@@ -439,7 +506,7 @@ export class PixController {
         [userId]
       );
       const pending = existing.rows[0];
-      if (pending?.requires_manual_review) {
+      if (pending?.requires_manual_review || pending?.efi_cycle) {
         res.status(409).json({ success: false, error: PIX_ALREADY_PENDING });
         return;
       }
@@ -527,15 +594,19 @@ export class PixController {
 
     try {
       await expireSubscriptionPixRequests(userId);
+      await reconcileEfiSubscriptionPix(userId);
       const result = await pool.query(
-        `SELECT id, status, plan_label, plan_tier, amount_cents, created_at, reviewed_at,
+        `SELECT id, status, plan_label, plan_tier, amount_cents, created_at, reviewed_at, (efi_cycle IS NOT NULL) AS automatic_confirmation,
+                (SELECT amount_cents = $2 AND plan_tier <> 'master' FROM pix_requests
+                 WHERE user_id = $1 AND product_type = 'subscription' AND efi_cycle IS NULL
+                 ORDER BY created_at DESC LIMIT 1) AS legacy_monthly,
                 CASE WHEN status = 'pending' THEN mp_qr_code END AS mp_qr_code,
                 CASE WHEN status = 'pending' THEN mp_qr_code_base64 END AS mp_qr_code_base64
          FROM pix_requests
          WHERE user_id = $1 AND product_type = 'subscription'
          ORDER BY created_at DESC
          LIMIT 1`,
-        [userId]
+        [userId, LEGACY_MONTHLY_CENTS]
       );
 
       if (result.rows.length === 0) {
@@ -916,7 +987,7 @@ export class PixController {
     try {
       // Get the request
       const reqResult = await pool.query(
-        `SELECT user_id, status, plan_tier, amount_cents, product_type, ref_id, coupon_id FROM pix_requests WHERE id = $1`,
+        `SELECT user_id, status, plan_tier, amount_cents, product_type, ref_id, coupon_id FROM pix_requests WHERE id = $1 AND efi_cycle IS NULL`,
         [id]
       );
       if (reqResult.rows.length === 0) {
@@ -1056,7 +1127,7 @@ export class PixController {
 
       // Busca a pix_request correspondente
       const reqResult = await pool.query(
-        `SELECT id, user_id, status, plan_tier, amount_cents, product_type, ref_id, coupon_id FROM pix_requests WHERE id = $1`,
+        `SELECT id, user_id, status, plan_tier, amount_cents, product_type, ref_id, coupon_id FROM pix_requests WHERE id = $1 AND efi_cycle IS NULL`,
         [pixRequestId]
       );
 
@@ -1285,7 +1356,7 @@ export class PixController {
 
     try {
       const reqResult = await pool.query(
-        `SELECT user_id, status, product_type, ref_id FROM pix_requests WHERE id = $1`,
+        `SELECT user_id, status, product_type, ref_id FROM pix_requests WHERE id = $1 AND efi_cycle IS NULL`,
         [id]
       );
       if (reqResult.rows.length === 0) {

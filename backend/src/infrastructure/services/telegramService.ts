@@ -166,7 +166,7 @@ export async function notifyPixRequest(companyName: string, email: string, planL
   const tpl = await getTemplate('pix_request');
   const fallback = `🟡 Nova solicitação PIX!\n\n🏪 ${companyName}\n📧 ${email}\n📋 Plano: ${planLabel}\n💰 Valor: ${value}\n🕐 ${brNow()}\n\n⚠️ Verifique o pagamento e aprove no painel admin.`;
   const text = tpl ? applyTemplate(tpl, { companyName, email, planLabel, value, time: brNow() }) : fallback;
-  sendTelegramMessage(text);
+  await sendTelegramMessage(text);
 }
 
 // ── Reports ─────────────────────────────────────────────────────────
