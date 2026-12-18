@@ -11,6 +11,7 @@ import { interpretFinancialQuestion, suggestIngredients } from '../../infrastruc
 import { CalculateRecipeUseCase } from '../../application/use-cases/calculation/CalculateRecipeUseCase';
 import { answerDocePrecoQuestion, asksForInternals, recentConversation } from '../../infrastructure/services/docePrecoConversation';
 import { interpretAssistantAction, prepareActionDraft, wantsAssistantAction } from '../../infrastructure/services/assistantActions';
+import { assistantPlatform, recordAssistantUsage } from '../../infrastructure/services/assistantUsageService';
 
 const router = Router();
 const recipes = new PostgresRecipeRepository();
@@ -18,6 +19,17 @@ const ingredients = new PostgresIngredientRepository();
 const limiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false,
   keyGenerator: req => (req as AuthRequest).userId || req.ip || 'anonymous',
   message: { success: false, error: 'Limite de consultas atingido. Tente novamente mais tarde.' } });
+
+router.post('/visit', async (req: AuthRequest, res) => {
+  if (!req.impersonated) {
+    try {
+      await recordAssistantUsage(req.userId!, 'open', assistantPlatform(req.body?.platform ?? (req.headers.origin ? 'web' : 'mobile')));
+    } catch (error) {
+      console.error('[Assistant] Visit metric:', error);
+    }
+  }
+  res.json({ success: true });
+});
 
 router.post('/', limiter, async (req: AuthRequest, res) => {
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
@@ -32,6 +44,10 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
       body.data.context.history = recentConversation([
         ...history, { role: 'user', text: message }, { role: 'assistant', text: body.data.reply },
       ]);
+    }
+    if (body?.success && typeof body.data?.reply === 'string' && !req.impersonated) {
+      void recordAssistantUsage(req.userId!, 'question', assistantPlatform(req.body?.platform ?? (req.headers.origin ? 'web' : 'mobile')))
+        .catch(error => console.error('[Assistant] Question metric:', error));
     }
     return sendJson(body);
   };
