@@ -593,6 +593,11 @@ export const HomeScreen: React.FC = () => {
 
         <View style={s.adWrap}><AdBanner /></View>
 
+        <TouchableOpacity style={s.guideBanner} onPress={() => navigation.navigate('FinancialAssistant' as never)}>
+          <Ionicons name="chatbubbles-outline" size={24} color={PINK} />
+          <Text style={[s.qaLabel, { flex: 1 }]}>Assistente financeiro · Pergunte sobre custos e preços</Text>
+        </TouchableOpacity>
+
         {/* ═══════ QUICK ACTIONS (2×2 grid) ═══════ */}
         <View style={s.qaGrid}>
           <View style={s.qaGridRow}>

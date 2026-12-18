@@ -7,6 +7,7 @@ import cron from 'node-cron';
 import { sendDailyUserReport, sendWeeklyReport, sendErrorAlert, sendDailyGoalProgress, sendHealthReport, sendSecurityAlert, SECURITY_WINDOW_MIN } from './infrastructure/services/telegramService';
 import { connectDatabase } from './infrastructure/database/connection';
 import recipeRoutes from './presentation/routes/recipeRoutes';
+import financialAssistantRoutes from './presentation/routes/financialAssistantRoutes';
 import ingredientRoutes from './presentation/routes/ingredientRoutes';
 import saleRoutes from './presentation/routes/saleRoutes';
 import authRoutes from './presentation/routes/authRoutes';
@@ -216,6 +217,7 @@ app.use((req, res, next) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/conversion-events', authMiddleware, conversionRoutes);
 app.use('/api/recipes', authMiddleware, recipeRoutes);
+app.use('/api/financial-assistant', authMiddleware, financialAssistantRoutes);
 app.use('/api/ingredients', authMiddleware, ingredientRoutes);
 app.use('/api/sales', authMiddleware, saleRoutes);
 app.use('/api/whatsapp-sales', authMiddleware, whatsappSalesRoutes);

@@ -25,6 +25,7 @@ import {
   Loader2,
   Gift,
   Megaphone,
+  MessageCircle,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -50,6 +51,7 @@ import { ReportsPage } from './pages/ReportsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { StorePage } from './pages/StorePage';
 import { FinancePage } from './pages/FinancePage';
+import { FinancialAssistantPage } from './pages/FinancialAssistantPage';
 import { ExpensesPage } from './pages/ExpensesPage';
 import { PurchasesPage } from './pages/PurchasesPage';
 import { StockPage } from './pages/StockPage';
@@ -68,13 +70,14 @@ import { pullPreferences } from './prefsSync';
 type Page =
   | 'reports' | 'recipes' | 'ingredients' | 'sales' | 'orders' | 'production'
   | 'cash' | 'seasons' | 'store' | 'profile' | 'finance' | 'purchases' | 'expenses' | 'stock'
-  | 'clients' | 'tips' | 'support' | 'referral' | 'announce';
+  | 'clients' | 'tips' | 'support' | 'referral' | 'announce' | 'financialAssistant';
 
 // Rótulos traduzidos na renderização: t(`nav.${id}`) no namespace 'app'.
 const NAV: { id: Page; icon: LucideIcon }[] = [
   { id: 'cash', icon: Wallet },
   { id: 'reports', icon: LayoutDashboard },
   { id: 'finance', icon: PieChart },
+  { id: 'financialAssistant', icon: MessageCircle },
   { id: 'purchases', icon: FileText },
   { id: 'expenses', icon: Receipt },
   { id: 'recipes', icon: ChefHat },
@@ -336,6 +339,7 @@ function Shell() {
                     </>
                   )}
                   {page === 'finance' && <FinancePage toast={toast} />}
+                  {page === 'financialAssistant' && <FinancialAssistantPage />}
                   {page === 'purchases' && <PurchasesPage toast={toast} />}
                   {page === 'expenses' && <ExpensesPage toast={toast} />}
                   {page === 'recipes' && <RecipesPage toast={toast} />}
