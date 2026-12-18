@@ -83,6 +83,11 @@
   },
   "lowStock": "Low stock: {{names}}",
   "sales": {
+      "filterFrom": "Start date",
+      "filterTo": "End date",
+      "clearFilter": "Clear filter",
+      "invalidRange": "The end date must be on or after the start date.",
+      "noMatches": "No sales in the selected period.",
     "title": "Sales",
     "subtitle_one": "{{count}} sale · {{total}}",
     "subtitle_other": "{{count}} sales · {{total}}",

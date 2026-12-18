@@ -83,6 +83,11 @@
   },
   "lowStock": "Estoque baixo: {{names}}",
   "sales": {
+      "filterFrom": "Data inicial",
+      "filterTo": "Data final",
+      "clearFilter": "Limpar filtro",
+      "invalidRange": "A data final deve ser igual ou posterior à inicial.",
+      "noMatches": "Nenhuma venda no período selecionado.",
     "title": "Vendas",
     "subtitle_one": "{{count}} venda · {{total}}",
     "subtitle_other": "{{count}} vendas · {{total}}",
