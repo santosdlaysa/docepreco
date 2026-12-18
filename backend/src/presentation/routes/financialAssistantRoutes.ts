@@ -9,6 +9,7 @@ import { appHelpCatalog, appHelpExample, isAppHelpTopic } from '../../domain/ser
 import { interpretAppHelp } from '../../infrastructure/services/appHelpInterpreter';
 import { interpretFinancialQuestion, suggestIngredients } from '../../infrastructure/services/financialQuestionInterpreter';
 import { CalculateRecipeUseCase } from '../../application/use-cases/calculation/CalculateRecipeUseCase';
+import { answerDocePrecoQuestion, asksForInternals, recentConversation } from '../../infrastructure/services/docePrecoConversation';
 
 const router = Router();
 const recipes = new PostgresRecipeRepository();
@@ -22,6 +23,17 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
   if (!message || message.length > 1000) {
     res.status(400).json({ success: false, error: 'Escreva uma pergunta de até 1000 caracteres.' }); return;
   }
+  // The mobile app already sends the returned context on the next turn.
+  const history = recentConversation(req.body?.context?.history);
+  const sendJson = res.json.bind(res);
+  res.json = (body: any) => {
+    if (body?.success && body.data?.context && typeof body.data.reply === 'string') {
+      body.data.context.history = recentConversation([
+        ...history, { role: 'user', text: message }, { role: 'assistant', text: body.data.reply },
+      ]);
+    }
+    return sendJson(body);
+  };
   try {
     const userId = req.userId!;
     const raw = req.body?.context ?? {};
@@ -38,13 +50,15 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
     const previousTopic: unknown = raw.helpTopic;
     if (isExampleFollowUp(message) && isAppHelpTopic(previousTopic)) {
       const example = appHelpExample(previousTopic);
-      res.json({ success: true, data: { context: { helpTopic: previousTopic }, reply: example
+      const reply = await answerDocePrecoQuestion(message, history, previousTopic);
+      res.json({ success: true, data: { context: { helpTopic: previousTopic }, reply: reply ?? example
         ?? `Qual etapa de ${appHelpCatalog[previousTopic].title.toLowerCase()} você gostaria de ver em um exemplo?` } }); return;
     }
     const help = await interpretAppHelp(message, raw.helpTopic);
     if (help.kind === 'help') {
       const topic = appHelpCatalog[help.topic];
-      res.json({ success: true, data: { context: { helpTopic: help.topic }, reply: topic.answer } });
+      const reply = await answerDocePrecoQuestion(message, history, help.topic);
+      res.json({ success: true, data: { context: { helpTopic: help.topic }, reply: reply ?? topic.answer } });
       return;
     }
     const [all, inactive] = await Promise.all([recipes.findAll(userId), getInactiveRecipeIds(userId)]);
@@ -57,7 +71,8 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
         /\b(vender|venda|cobrar|preco|custo|lucro|margem|unidades|meta)\b/.test(normalized) &&
         /\d/.test(normalized);
       if (!recipeName && !financialFollowUp) {
-        res.json({ success: true, data: { context: {}, reply: 'Posso ajudar a usar as funcionalidades do DocePreço e a simular custos e preços. Qual tela ou tarefa você quer conhecer? Por exemplo, cadastrar receitas, registrar vendas, consultar estoque ou planejar a produção.' } });
+        const reply = asksForInternals(message) ? null : await answerDocePrecoQuestion(message, history, raw.helpTopic);
+        res.json({ success: true, data: { context: {}, reply: reply ?? 'Posso ajudar a usar as funcionalidades do DocePreço e a simular custos e preços. Qual tela ou tarefa você quer conhecer? Por exemplo, cadastrar receitas, registrar vendas, consultar estoque ou planejar a produção.' } });
         return;
       }
     }

@@ -44,3 +44,37 @@ test('continua com o custo real informado', async () => {
   expect(response.body.data.reply).toContain('Custo por unidade:');
   expect(response.body.data.reply).toContain('2,00');
 });
+
+test('responde dúvidas do aplicativo com IA e preserva o contexto da conversa', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true, json: async () => ({ status: 'completed', output: [{ type: 'message',
+      content: [{ type: 'output_text', text: 'Informe o rendimento e adicione os ingredientes.' }] }] }),
+  } as Response);
+  try {
+    const first = await request(app).post('/').send({ message: 'Como cadastrar receitas?' });
+    expect(first.body.data.reply).toContain('Informe o rendimento');
+    expect(first.body.data.context.history).toHaveLength(2);
+    await request(app).post('/').send({ message: 'Pode explicar melhor?', context: first.body.data.context });
+    const lastCall = fetchMock.mock.calls[fetchMock.mock.calls.length - 1];
+    const payload = JSON.parse((lastCall[1] as RequestInit).body as string);
+    expect(JSON.parse(payload.input).recentTurns[0].text).toBe('Como cadastrar receitas?');
+    expect(JSON.parse(payload.input).reference.some((r: { title: string }) => r.title === 'Cadastrar receitas')).toBe(true);
+  } finally {
+    fetchMock.mockRestore();
+    delete process.env.OPENAI_API_KEY;
+  }
+});
+
+test('mantém orientação local quando a IA está indisponível', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const fetchMock = jest.spyOn(global, 'fetch').mockRejectedValue(new Error('offline'));
+  try {
+    const response = await request(app).post('/').send({ message: 'Como cadastrar receitas?' });
+    expect(response.status).toBe(200);
+    expect(response.body.data.reply).toContain('Nova receita');
+  } finally {
+    fetchMock.mockRestore();
+    delete process.env.OPENAI_API_KEY;
+  }
+});
