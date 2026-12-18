@@ -1,0 +1,80 @@
+import express from 'express';
+import request from 'supertest';
+import { PostgresRecipeRepository } from '../../infrastructure/repositories/PostgresRecipeRepository';
+import { getInactiveRecipeIds } from '../../domain/services/recipeAccess';
+import router from './financialAssistantRoutes';
+
+jest.mock('../../infrastructure/repositories/PostgresRecipeRepository', () => ({
+  PostgresRecipeRepository: jest.fn().mockImplementation(() => ({ findAll: jest.fn() })),
+}));
+jest.mock('../../infrastructure/repositories/PostgresIngredientRepository', () => ({
+  PostgresIngredientRepository: jest.fn().mockImplementation(() => ({})),
+}));
+jest.mock('../../domain/services/recipeAccess', () => ({ getInactiveRecipeIds: jest.fn() }));
+
+const app = express();
+app.use(express.json());
+app.use((req, _res, next) => { (req as any).userId = 'test-user'; next(); });
+app.use(router);
+const originalKey = process.env.OPENAI_API_KEY;
+beforeEach(() => {
+  delete process.env.OPENAI_API_KEY;
+  (getInactiveRecipeIds as jest.Mock).mockResolvedValue(new Set());
+  (PostgresRecipeRepository as jest.Mock).mock.results[0].value.findAll.mockResolvedValue([]);
+});
+afterAll(() => {
+  if (originalKey === undefined) delete process.env.OPENAI_API_KEY;
+  else process.env.OPENAI_API_KEY = originalKey;
+});
+
+test('pedido de preço sem receita oferece exemplo hipotético e pede custo real', async () => {
+  const response = await request(app).post('/').send({ message: 'Quanto cobra por 20 brigadeiros', currency: 'BRL' });
+  expect(response.status).toBe(200);
+  expect(response.body.data.context).toMatchObject({ quantity: 20, draftName: 'brigadeiro' });
+  expect(response.body.data.reply).toContain('Exemplo ilustrativo para 20 unidades');
+  expect(response.body.data.reply).toContain('60,00');
+  const next = await request(app).post('/').send({ message: 'Me dar um exemplo', context: response.body.data.context });
+  expect(next.body.data.reply).toContain('Exemplo ilustrativo para 20 unidades');
+});
+
+test('continua com o custo real informado', async () => {
+  const response = await request(app).post('/').send({ message: 'Custo total R$ 40',
+    context: { draftName: 'brigadeiro', quantity: 20 } });
+  expect(response.status).toBe(200);
+  expect(response.body.data.reply).toContain('Custo por unidade:');
+  expect(response.body.data.reply).toContain('2,00');
+});
+
+test('responde dúvidas do aplicativo com IA e preserva o contexto da conversa', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true, json: async () => ({ status: 'completed', output: [{ type: 'message',
+      content: [{ type: 'output_text', text: 'Informe o rendimento e adicione os ingredientes.' }] }] }),
+  } as Response);
+  try {
+    const first = await request(app).post('/').send({ message: 'Como cadastrar receitas?' });
+    expect(first.body.data.reply).toContain('Informe o rendimento');
+    expect(first.body.data.context.history).toHaveLength(2);
+    await request(app).post('/').send({ message: 'Pode explicar melhor?', context: first.body.data.context });
+    const lastCall = fetchMock.mock.calls[fetchMock.mock.calls.length - 1];
+    const payload = JSON.parse((lastCall[1] as RequestInit).body as string);
+    expect(JSON.parse(payload.input).recentTurns[0].text).toBe('Como cadastrar receitas?');
+    expect(JSON.parse(payload.input).reference.some((r: { title: string }) => r.title === 'Cadastrar receitas')).toBe(true);
+  } finally {
+    fetchMock.mockRestore();
+    delete process.env.OPENAI_API_KEY;
+  }
+});
+
+test('mantém orientação local quando a IA está indisponível', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const fetchMock = jest.spyOn(global, 'fetch').mockRejectedValue(new Error('offline'));
+  try {
+    const response = await request(app).post('/').send({ message: 'Como cadastrar receitas?' });
+    expect(response.status).toBe(200);
+    expect(response.body.data.reply).toContain('Nova receita');
+  } finally {
+    fetchMock.mockRestore();
+    delete process.env.OPENAI_API_KEY;
+  }
+});

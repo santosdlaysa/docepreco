@@ -17,8 +17,12 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { Sale } from '../../domain/entities/Sale';
 import { saleApi } from '../../data/api/saleApi';
+import { recipeApi } from '../../data/api/recipeApi';
+import { expenseApi } from '../../data/api/expenseApi';
+import { calculatePeriodProfit, type ProfitSummary } from '../../domain/services/dailyProfit';
+import { SalesProfitHelp } from '../components/SalesProfitHelp';
 import { isDemoMode } from '../../data/demo/demoMode';
-import { demoSaleApi } from '../../data/demo/demoApi';
+import { demoSaleApi, demoRecipeApi, demoExpenseApi } from '../../data/demo/demoApi';
 import { useToast } from '../context/ToastContext';
 import { useTranslation } from 'react-i18next';
 import { useDemoGuard } from '../hooks/useDemoGuard';
@@ -152,6 +156,28 @@ export const SalesScreen: React.FC = () => {
   const totalRevenue = sumSaleRevenue(visibleSales);
   const totalUnits = visibleSales.reduce((sum, s) => sum + s.quantitySold, 0);
   const sections = groupByDate(visibleSales);
+  const start = period === 'today' ? localSalesDate() : period === 'custom' ? range?.start : undefined;
+  const end = period === 'today' ? start : period === 'custom' ? range?.end : undefined;
+  const [profit, setProfit] = useState<ProfitSummary | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setProfit(null);
+    if (!start || !end) return;
+    const recipes = isDemoMode() ? demoRecipeApi : recipeApi;
+    const expenses = isDemoMode() ? demoExpenseApi : expenseApi;
+    const ids = [...new Set(sales.filter(s => s.saleDate >= start && s.saleDate <= end).map(s => s.recipeId).filter((id): id is string => !!id))];
+    void Promise.all([
+      expenses.getAll(),
+      Promise.all(ids.map(async id => {
+        try { return [id, (await recipes.calculate(id)).costPerUnit] as const; }
+        catch { return null; }
+      })),
+    ]).then(([items, entries]) => {
+      const costs = Object.fromEntries(entries.filter((entry): entry is readonly [string, number] => entry !== null));
+      if (!cancelled) setProfit(calculatePeriodProfit(sales, items, costs, start, end));
+    }).catch(() => { if (!cancelled) setProfit(null); });
+    return () => { cancelled = true; };
+  }, [sales, start, end]);
 
   /* ─── Loading skeleton ─── */
   if (loading) {
@@ -206,8 +232,15 @@ export const SalesScreen: React.FC = () => {
                   <Text style={st.heroStatN}>{fmtCurrency(totalRevenue)}</Text>
                   <Text style={st.heroStatT}>faturamento</Text>
                 </View>
+                {start && end && (
+                  <View style={st.heroStat}>
+                    <Text style={st.heroStatN} numberOfLines={1} adjustsFontSizeToFit>{profit?.amount == null ? '—' : fmtCurrency(profit.amount)}</Text>
+                    <Text style={st.heroStatT}>{profit?.missingCostCount ? 'lucro parcial' : start === end ? 'lucro estimado do dia' : 'lucro estimado do período'}</Text>
+                  </View>
+                )}
               </View>
             </LinearGradient>
+            <SalesProfitHelp summary={profit} />
 
             <TouchableOpacity
               style={[st.dateFilterButton, period === 'custom' && st.dateFilterButtonOn]}
@@ -263,6 +296,7 @@ export const SalesScreen: React.FC = () => {
                   {item.quantitySold} un × {fmtCurrency(item.salePrice)}
                   {item.paymentMethod ? ` · ${PAYMENT_LABEL[item.paymentMethod] || item.paymentMethod}` : ''}
                 </Text>
+                {!item.recipeId && <Text style={st.gtS}>Venda avulsa · entra no faturamento, sem lucro calculado</Text>}
                 {item.orderId ? (
                   <View style={st.orderBadge}>
                     <Ionicons name="calendar-outline" size={11} color="#B04A85" />

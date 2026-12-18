@@ -29,7 +29,7 @@ apiClient.interceptors.request.use(async config => {
       /token|password|nonce|code/i.test(key) ? [key, '[REDACTED]'] : [key, value]
     )))
     : config.data;
-  console.log(`[API] → ${method} ${url}`, loggedData || '');
+  console.log(`[API] → ${method} ${url}`, config.url?.includes('/financial-assistant') ? '[REDACTED]' : loggedData || '');
   return config;
 });
 
@@ -37,7 +37,7 @@ apiClient.interceptors.response.use(
   response => {
     const method = response.config.method?.toUpperCase();
     const url = response.config.url;
-    console.log(`[API] ← ${response.status} ${method} ${url}`, response.data);
+    console.log(`[API] ← ${response.status} ${method} ${url}`, url?.includes('/financial-assistant') ? '[REDACTED]' : response.data);
     return response;
   },
   error => {

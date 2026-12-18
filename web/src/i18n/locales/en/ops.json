@@ -83,6 +83,11 @@
   },
   "lowStock": "Low stock: {{names}}",
   "sales": {
+    "estimatedProfit": "Estimated profit for the period",
+    "partialProfit": "Partial profit for the period",
+    "missingCost": "{{count}} sale(s) without costs excluded from profit, including {{custom}} custom sale(s). Period expenses are deducted.",
+    "customNoCost": "Custom sale · cost not provided",
+    "profitUnavailable": "Unavailable",
       "filterFrom": "Start date",
       "filterTo": "End date",
       "clearFilter": "Clear filter",

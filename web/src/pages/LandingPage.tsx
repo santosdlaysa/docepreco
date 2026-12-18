@@ -26,6 +26,7 @@ import ingredientsScreen from "../assets/demo-screens/mobile-screen-4.jpg";
 import salesScreen from "../assets/demo-screens/mobile-screen-5.jpg";
 import reportsScreen from "../assets/demo-screens/mobile-screen-1.jpg";
 import brandLogo from "../assets/docepreco-logo.png";
+import { FinancialAssistantShowcase } from "../components/FinancialAssistantShowcase";
 import { PriceCalculator } from "../components/PriceCalculator";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
@@ -206,6 +207,7 @@ export function LandingPage() {
 
   const currentScreen = SCREENS[screenIndex];
   const nav = [
+    ["Assistente IA", "#assistente-financeiro"],
     ["O aplicativo", "#produto"],
     ["Como funciona", "#como-funciona"],
     ["Calculadora", "#calculadora"],
@@ -300,6 +302,12 @@ export function LandingPage() {
       <main>
         <section id="inicio" className="mx-auto grid max-w-7xl scroll-mt-20 items-center gap-7 px-5 pb-4 pt-8 sm:px-8 sm:pb-6 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
           <div className="text-center lg:text-left">
+            <a
+              href="#assistente-financeiro"
+              className="mb-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary-50 px-4 text-sm font-bold text-primary-800 transition-colors hover:bg-primary-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:bg-primary-900/30 dark:text-primary-200 dark:hover:bg-primary-900/50"
+            >
+              <Sparkles size={16} aria-hidden="true" /> Novo Assistente Financeiro com IA
+            </a>
             <h1 className="text-balance text-[clamp(1.875rem,4.15vw,52px)] font-extrabold leading-tight tracking-[-0.045em]">
               O app para precificar seus doces
             </h1>
@@ -370,6 +378,8 @@ export function LandingPage() {
             )}
           </div>
         </section>
+
+        <FinancialAssistantShowcase />
 
         <section
           id="como-funciona"
