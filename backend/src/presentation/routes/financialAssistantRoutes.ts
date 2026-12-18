@@ -4,7 +4,9 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { PostgresRecipeRepository } from '../../infrastructure/repositories/PostgresRecipeRepository';
 import { PostgresIngredientRepository } from '../../infrastructure/repositories/PostgresIngredientRepository';
 import { getInactiveRecipeIds } from '../../domain/services/recipeAccess';
-import { FinancialContext, financialSimulation } from '../../domain/services/financialAssistant';
+import { FinancialContext, financialSimulation, normalizeFinancialText } from '../../domain/services/financialAssistant';
+import { appHelpCatalog } from '../../domain/services/appHelpCatalog';
+import { interpretAppHelp } from '../../infrastructure/services/appHelpInterpreter';
 import { interpretFinancialQuestion, suggestIngredients } from '../../infrastructure/services/financialQuestionInterpreter';
 import { CalculateRecipeUseCase } from '../../application/use-cases/calculation/CalculateRecipeUseCase';
 
@@ -22,9 +24,27 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
   }
   try {
     const userId = req.userId!;
+    const raw = req.body?.context ?? {};
+    const help = await interpretAppHelp(message, raw.helpTopic);
+    if (help.kind === 'help') {
+      const topic = appHelpCatalog[help.topic];
+      res.json({ success: true, data: { context: { helpTopic: help.topic }, reply: topic.answer } });
+      return;
+    }
     const [all, inactive] = await Promise.all([recipes.findAll(userId), getInactiveRecipeIds(userId)]);
     const available = all.filter(r => !inactive.has(r.id));
-    const raw = req.body?.context ?? {};
+    // A recipe name can be a follow-up to a financial question or a list of choices.
+    if (help.kind === 'unknown') {
+      const normalized = normalizeFinancialText(message);
+      const recipeName = available.some(r => normalizeFinancialText(r.name) === normalized);
+      const financialFollowUp = (raw.recipeId || raw.draftName) &&
+        /\b(vender|venda|cobrar|preco|custo|lucro|margem|unidades|meta)\b/.test(normalized) &&
+        /\d/.test(normalized);
+      if (!recipeName && !financialFollowUp) {
+        res.json({ success: true, data: { context: {}, reply: 'Posso ajudar a usar as funcionalidades do DocePreço e a simular custos e preços. Qual tela ou tarefa você quer conhecer? Por exemplo, cadastrar receitas, registrar vendas, consultar estoque ou planejar a produção.' } });
+        return;
+      }
+    }
     const number = (v: unknown, max: number) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= max ? v : undefined;
     const previous: FinancialContext = {
       recipeId: available.some(r => r.id === raw.recipeId) ? raw.recipeId : undefined,

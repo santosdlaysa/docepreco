@@ -1,13 +1,17 @@
-# Assistente financeiro
+# Assistente DocePreço
 
-Disponível no app, pelo atalho na tela inicial, e no menu do web. O assistente consulta as receitas ativas da conta e simula custos, preços, quantidades e metas de resultado. Para receitas novas, pode sugerir ingredientes como rascunho e pedir o custo total informado pela pessoa.
+O atalho na tela inicial do app e a opção no menu web ajudam clientes a usar o DocePreço e a simular custos, preços e resultados.
 
-## Configuração
+## Orientação sobre funcionalidades
 
-Configure `OPENAI_API_KEY` no ambiente do backend. O modelo usa `RECIPE_AI_MODEL`, com padrão `gpt-4.1-mini`. A chave permanece no servidor. A API recebe a pergunta e nomes das receitas disponíveis para interpretar a solicitação. Sugestões de ingredientes podem exigir uma segunda chamada.
+O catálogo em `backend/src/domain/services/appHelpCatalog.ts` reúne instruções de uso para receitas, ingredientes, vendas, encomendas, produção, estoque, financeiro, loja e configurações. Atualize os textos quando os fluxos ou rótulos mudarem.
 
-Se a OpenAI estiver indisponível, perguntas simples sobre receitas cadastradas ainda podem ser reconhecidas localmente. Sugestões de novas receitas dependem da API.
+O assistente identifica o assunto da pergunta e responde com a orientação cadastrada. Pode pedir esclarecimentos quando não reconhece o assunto. Pedidos sobre código e informações internas não são atendidos. As orientações não executam ações na conta.
 
-## Limites das estimativas
+## Simulações e configuração
 
-Os cálculos usam os custos cadastrados ou os valores fornecidos na conversa. Embalagens, taxas, perdas, mão de obra e despesas precisam ser incluídas nesses custos para que o resultado as considere. Receitas com sub-receitas aninhadas além de um nível exigem revisão do cadastro. Nenhuma venda ou receita é criada pela conversa.
+Configure `OPENAI_API_KEY` no backend para interpretação de perguntas menos diretas e sugestões de ingredientes. O modelo usa `RECIPE_AI_MODEL`, com padrão `gpt-4.1-mini`. A chave permanece no servidor. A pergunta pode ser enviada à OpenAI, assim como nomes de receitas nas simulações financeiras.
+
+Sem a chave ou quando a API estiver indisponível, as orientações reconhecidas localmente e as simulações simples continuam disponíveis. Sugestões de ingredientes novos dependem da API.
+
+Os cálculos usam os custos cadastrados ou os valores fornecidos na conversa. Embalagens, taxas, perdas, mão de obra e despesas precisam ser incluídos nos custos para que o resultado as considere. Receitas com sub-receitas aninhadas além de um nível exigem revisão do cadastro. Nenhuma venda ou receita é criada pela conversa.
