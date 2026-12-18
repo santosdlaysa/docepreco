@@ -1,0 +1,116 @@
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { AuthRequest } from '../middleware/authMiddleware';
+import { PostgresRecipeRepository } from '../../infrastructure/repositories/PostgresRecipeRepository';
+import { PostgresIngredientRepository } from '../../infrastructure/repositories/PostgresIngredientRepository';
+import { getInactiveRecipeIds } from '../../domain/services/recipeAccess';
+import { FinancialContext, financialSimulation } from '../../domain/services/financialAssistant';
+import { interpretFinancialQuestion, suggestIngredients } from '../../infrastructure/services/financialQuestionInterpreter';
+import { CalculateRecipeUseCase } from '../../application/use-cases/calculation/CalculateRecipeUseCase';
+
+const router = Router();
+const recipes = new PostgresRecipeRepository();
+const ingredients = new PostgresIngredientRepository();
+const limiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: req => (req as AuthRequest).userId || req.ip || 'anonymous',
+  message: { success: false, error: 'Limite de consultas atingido. Tente novamente mais tarde.' } });
+
+router.post('/', limiter, async (req: AuthRequest, res) => {
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!message || message.length > 1000) {
+    res.status(400).json({ success: false, error: 'Escreva uma pergunta de até 1000 caracteres.' }); return;
+  }
+  try {
+    const userId = req.userId!;
+    const [all, inactive] = await Promise.all([recipes.findAll(userId), getInactiveRecipeIds(userId)]);
+    const available = all.filter(r => !inactive.has(r.id));
+    const raw = req.body?.context ?? {};
+    const number = (v: unknown, max: number) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= max ? v : undefined;
+    const previous: FinancialContext = {
+      recipeId: available.some(r => r.id === raw.recipeId) ? raw.recipeId : undefined,
+      quantity: number(raw.quantity, 100000), salePrice: number(raw.salePrice, 1000000), margin: number(raw.margin, 99),
+      draftName: typeof raw.draftName === 'string' ? raw.draftName.slice(0, 100) : undefined,
+      totalCost: number(raw.totalCost, 100000000),
+      targetProfit: number(raw.targetProfit, 100000000),
+    };
+    const intent = await interpretFinancialQuestion(message, available, previous);
+    const changed = (!!intent.recipeId && intent.recipeId !== previous.recipeId) ||
+      (!!intent.draftName && intent.draftName !== previous.draftName);
+    const context: FinancialContext = { ...(changed ? {} : previous),
+      ...Object.fromEntries(Object.entries(intent).filter(([, v]) => v !== undefined)) };
+    if (intent.recipeId) { delete context.draftName; delete context.totalCost; }
+    if (intent.draftName) delete context.recipeId;
+    if (previous.quantity && intent.quantity && previous.quantity !== intent.quantity && !intent.totalCost) delete context.totalCost;
+    if (context.draftName && !context.recipeId) {
+      const currency = typeof req.body?.currency === 'string' && /^[A-Z]{3}$/.test(req.body.currency) ? req.body.currency : 'BRL';
+      const fmt = (n: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(n);
+      const suggestion = changed || intent.quantity ? await suggestIngredients(context.draftName, context.quantity) : null;
+      const lines = [`Simulação de ${context.draftName}`];
+      if (suggestion) lines.push(`Sugestão inicial de ingredientes e materiais, a conferir:\n${suggestion}`);
+      if (!context.quantity) lines.push('Quantas unidades você pretende produzir?');
+      else if (!context.totalCost) lines.push(`Para ${context.quantity} unidades, informe o custo total do lote, incluindo ingredientes, embalagens, mão de obra e demais gastos. Exemplo de resposta: custo total R$ 80.`);
+      else {
+        const unit = context.totalCost / context.quantity;
+        lines.push(`Custo por unidade: ${fmt(unit)}. Custo do lote: ${fmt(context.totalCost)}.`);
+        if (context.margin !== undefined) lines.push(`Preço sugerido por unidade com margem de ${context.margin}% sobre a venda: ${fmt(unit / (1 - context.margin / 100))}.`);
+        if (context.salePrice !== undefined) lines.push(`Resultado estimado do lote ao vender por ${fmt(context.salePrice)} a unidade: ${fmt((context.salePrice - unit) * context.quantity)}.`);
+        if (context.targetProfit) {
+          const price = context.salePrice ?? (context.margin !== undefined ? unit / (1 - context.margin / 100) : undefined);
+          if (price === undefined) lines.push('Informe o preço de venda por unidade ou a margem desejada para calcular a meta.');
+          else if (price <= unit) lines.push('Com esse preço não há lucro por unidade para alcançar a meta.');
+          else lines.push(`Para atingir ${fmt(context.targetProfit)} de resultado estimado, venda pelo menos ${Math.ceil(context.targetProfit / (price - unit))} unidades.`);
+        }
+        if (context.margin === undefined && context.salePrice === undefined) lines.push('Qual margem percentual sobre a venda você deseja, ou por quanto pretende vender cada unidade?');
+      }
+      if (!suggestion && changed) lines.push('Confira os ingredientes da receita e inclua embalagens, energia, mão de obra, perdas e taxas nos custos.');
+      lines.push('Esta é uma simulação com os valores informados. Nenhum cadastro foi alterado.');
+      res.json({ success: true, data: { context, reply: lines.join('\n\n') } }); return;
+    }
+    const recipe = available.find(r => r.id === context.recipeId);
+    if (!recipe) {
+      res.json({ success: true, data: { context: {}, reply: available.length
+        ? 'Qual receita você quer analisar? Informe o nome de uma receita cadastrada.'
+        : 'Ainda não há receitas disponíveis. Cadastre uma receita com ingredientes, rendimento e custos para fazer a simulação.',
+        choices: available.slice(0, 30).map(r => r.name) } }); return;
+    }
+    const owned = await ingredients.findAll(userId);
+    // Validate all costs before using the existing calculator, including one level of sub-recipes.
+    const subs = await Promise.all(recipe.subRecipes.map(s => recipes.findById(s.subRecipeId, userId)));
+    const valid = (r: typeof recipe) => r.yield > 0 && r.ingredients.every(i => {
+      const item = owned.find(x => x.id === i.ingredientId);
+      return !!item && item.purchasePrice > 0 && item.purchaseQuantity > 0;
+    });
+    const validSubs = subs.every(s => s && !inactive.has(s.id) && valid(s) && s.subRecipes.length === 0 && s.ingredients.length > 0);
+    if (!valid(recipe) || !validSubs || (!recipe.ingredients.length && !recipe.subRecipes.length)) {
+      res.json({ success: true, data: { context, reply: `Para calcular ${recipe.name}, confira o rendimento e os preços e quantidades de todos os ingredientes, inclusive das sub-receitas. Não é possível estimar o custo com segurança enquanto faltarem dados.` } }); return;
+    }
+    const calculation = await new CalculateRecipeUseCase(recipes, ingredients).execute(recipe.id, userId);
+    const simulation = financialSimulation(recipe, owned, context, calculation);
+    if (!simulation.complete) throw new Error('Incomplete calculation');
+    const currency = typeof req.body?.currency === 'string' && /^[A-Z]{3}$/.test(req.body.currency) ? req.body.currency : 'BRL';
+    let formatter: Intl.NumberFormat;
+    try { formatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency }); }
+    catch { formatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    const fmt = (n: number) => formatter.format(n);
+    const list = simulation.ingredients.map(i => `• ${i.name}: ${Number(i.quantity.toFixed(3)).toLocaleString('pt-BR')} ${i.unit}`).join('\n');
+    const reply = [
+      `${recipe.name} para ${simulation.quantity} unidade(s)`,
+      `Custo por unidade: ${fmt(simulation.costPerUnit)}`,
+      `Custo total estimado: ${fmt(simulation.totalCost)}`,
+      `Preço sugerido por unidade: ${fmt(simulation.suggestedPrice)}`,
+      `Venda simulada por unidade: ${fmt(simulation.salePrice)}`,
+      `Faturamento simulado: ${fmt(simulation.revenue)}`,
+      `Resultado estimado sobre os custos cadastrados: ${fmt(simulation.result)}`,
+      ...(context.targetProfit ? [simulation.targetUnits === null
+        ? 'Não há resultado positivo por unidade para alcançar a meta com esse preço.'
+        : `Para atingir ${fmt(context.targetProfit)} de resultado estimado, venda pelo menos ${simulation.targetUnits} unidades.`] : []),
+      ...(simulation.result < 0 ? ['Atenção: o preço simulado está abaixo do custo.'] : []),
+      `Ingredientes e bases necessários para essa quantidade:\n${list}`,
+      'Confira embalagens, mão de obra, energia, perdas, taxas e despesas que ainda não estejam nos custos cadastrados. A simulação depende desses dados.',
+    ].join('\n\n');
+    res.json({ success: true, data: { context, reply, simulation } });
+  } catch {
+    res.status(500).json({ success: false, error: 'Não foi possível calcular agora. Confira os dados da receita e tente novamente.' });
+  }
+});
+export default router;
