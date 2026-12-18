@@ -209,11 +209,30 @@ export const SalesScreen: React.FC = () => {
               </View>
             </LinearGradient>
 
+            <TouchableOpacity
+              style={[st.dateFilterButton, period === 'custom' && st.dateFilterButtonOn]}
+              onPress={() => setPeriod(period === 'custom' ? 'all' : 'custom')}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: period === 'custom' }}
+            >
+              <Ionicons name="calendar-outline" size={20} color={PINK} />
+              <Text style={st.rangeLabel}>Filtrar vendas por data</Text>
+              <Ionicons name={period === 'custom' ? 'chevron-up' : 'chevron-down'} size={18} color={PINK} />
+            </TouchableOpacity>
+            {period === 'custom' && (
+              <View style={st.rangeBox}>
+                <TextInput accessibilityLabel="Data inicial" style={st.rangeInput} value={rangeStart} onChangeText={setRangeStart} placeholder="Data inicial (dd/mm/aaaa)" placeholderTextColor={INK3} keyboardType="numbers-and-punctuation" />
+                <TextInput accessibilityLabel="Data final opcional" style={st.rangeInput} value={rangeEnd} onChangeText={setRangeEnd} placeholder="Data final (opcional)" placeholderTextColor={INK3} keyboardType="numbers-and-punctuation" />
+                {rangeError ? <Text style={st.rangeError}>{rangeError}</Text> : null}
+                <TouchableOpacity style={st.rangeButton} onPress={applyRange}><Text style={st.segTextOn}>Aplicar filtro</Text></TouchableOpacity>
+              </View>
+            )}
+
             {/* ── Segmented filter ── */}
             <View style={st.seg}>
-              {(['today', 'all', 'month', 'week', 'custom'] as const).map(p => {
+              {(['today', 'all', 'month', 'week'] as const).map(p => {
                 const on = period === p;
-                const label = p === 'today' ? 'Hoje' : p === 'all' ? 'Todas' : p === 'month' ? 'Mês' : p === 'week' ? 'Semana' : 'Data';
+                const label = p === 'today' ? 'Hoje' : p === 'all' ? 'Todas' : p === 'month' ? 'Mês' : 'Semana';
                 return (
                   <TouchableOpacity key={p} onPress={() => setPeriod(p)} style={[st.segOpt, on && st.segOptOn]} activeOpacity={0.7}>
                     <Text style={[st.segText, on && st.segTextOn]}>{label}</Text>
@@ -221,15 +240,6 @@ export const SalesScreen: React.FC = () => {
                 );
               })}
             </View>
-            {period === 'custom' && (
-              <View style={st.rangeBox}>
-                <Text style={st.rangeLabel}>Filtrar por data</Text>
-                <TextInput style={st.rangeInput} value={rangeStart} onChangeText={setRangeStart} placeholder="Data inicial (dd/mm/aaaa)" placeholderTextColor={INK3} keyboardType="numbers-and-punctuation" />
-                <TextInput style={st.rangeInput} value={rangeEnd} onChangeText={setRangeEnd} placeholder="Data final (opcional)" placeholderTextColor={INK3} keyboardType="numbers-and-punctuation" />
-                {rangeError ? <Text style={st.rangeError}>{rangeError}</Text> : null}
-                <TouchableOpacity style={st.rangeButton} onPress={applyRange}><Text style={st.segTextOn}>Aplicar filtro</Text></TouchableOpacity>
-              </View>
-            )}
           </>
         }
         renderSectionHeader={({ section }) => (
@@ -328,8 +338,10 @@ const st = StyleSheet.create({
   segOptOn: { backgroundColor: '#fff', ...SHADOW },
   segText: { fontSize: 12.5, fontWeight: '700', color: INK2 },
   segTextOn: { color: PINK },
+  dateFilterButton: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: LINE, borderRadius: 12, padding: 12, marginBottom: 10 },
+  dateFilterButtonOn: { backgroundColor: colors.pinkBg2, borderColor: PINK },
   rangeBox: { gap: 8, marginBottom: 12 },
-  rangeLabel: { fontWeight: '700', color: INK },
+  rangeLabel: { flex: 1, fontWeight: '700', color: INK },
   rangeInput: { borderWidth: 1, borderColor: LINE, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: INK },
   rangeError: { color: '#B42318', fontSize: 12 },
   rangeButton: { alignItems: 'center', padding: 10, backgroundColor: colors.pinkBg2, borderRadius: 10 },
