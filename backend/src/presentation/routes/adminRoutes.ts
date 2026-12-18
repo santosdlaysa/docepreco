@@ -8,6 +8,7 @@ import { buildAdminRegistrationSubscriptionReport } from '../../infrastructure/s
 import { pool } from '../../infrastructure/database/connection';
 import { getFreeRecipeLimit } from '../../domain/services/premium';
 import { opportunitiesSql, conversionFunnelSql } from '../../infrastructure/services/conversionService';
+import { getAssistantUsage } from '../../infrastructure/services/assistantUsageService';
 
 const router = Router();
 const controller = new AdminController();
@@ -42,6 +43,17 @@ router.get('/reports/registrations-subscriptions', async (_req, res) => {
   }
 });
 router.get('/business-metrics', (req, res) => controller.getBusinessMetrics(req, res));
+router.get('/assistant-usage', async (req, res) => {
+  const days = Number(req.query.days);
+  const period = [7, 30, 90].includes(days) ? days : 30;
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getAssistantUsage(period) });
+  } catch (error) {
+    console.error('[Admin] Assistant usage:', error);
+    res.status(500).json({ success: false, error: 'Não foi possível carregar o uso do assistente.' });
+  }
+});
 router.get('/users', (req, res) => controller.listUsers(req, res));
 router.get('/users/inactive', (req, res) => controller.listInactiveUsers(req, res));
 router.get('/users/deleted', (req, res) => controller.listDeletedUsers(req, res));

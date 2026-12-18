@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Send, Tag, Calculator, TrendingUp, CircleHelp, MessagesSquare, ChevronRight } from 'lucide-react';
 import { req } from '../userApi';
 import { getCurrency } from '../format';
@@ -16,6 +16,11 @@ const suggestions = [
 ];
 
 export function FinancialAssistantPage() {
+  useEffect(() => {
+    if (!isDemoMode()) {
+      void req('/financial-assistant/visit', { method: 'POST', body: JSON.stringify({ platform: 'web' }) }).catch(() => {});
+    }
+  }, []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [context, setContext] = useState<Context>({});
   const [input, setInput] = useState('');
@@ -31,7 +36,7 @@ export function FinancialAssistantPage() {
     setMessages(m => [...m, { role: 'user', text: message }]);
     try {
       const result = await req<Reply>('/financial-assistant', {
-        method: 'POST', body: JSON.stringify({ message, context, currency: getCurrency() }),
+        method: 'POST', body: JSON.stringify({ message, context, currency: getCurrency(), platform: 'web' }),
       });
       setContext(result.context ?? {}); setChoices(result.choices ?? []);
       setMessages(m => [...m, { role: 'assistant', text: result.reply }]);

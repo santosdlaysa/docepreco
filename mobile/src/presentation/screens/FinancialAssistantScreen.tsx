@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,9 +21,16 @@ const suggestions = [
   { title: 'Cadastrar pela conversa', detail: 'Ingredientes, receitas e vendas', icon: 'create-outline', question: 'Quero cadastrar ingredientes pela conversa' },
 ] as const;
 
+const assistantMascot = require('../../../assets/assistant-mascot.png');
+
 export function FinancialAssistantScreen() {
   const navigation = useNavigation();
   const { currency } = useCurrency();
+  useEffect(() => {
+    if (!isDemoMode()) {
+      void apiClient.post('/financial-assistant/visit', { platform: 'mobile' }).catch(() => {});
+    }
+  }, []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [context, setContext] = useState<Context>({});
   const [input, setInput] = useState('');
@@ -41,7 +48,7 @@ export function FinancialAssistantScreen() {
     setBusy(true); setError(''); setInput(''); setChoices([]); setActions([]);
     setMessages(m => [...m, { role: 'user', text: message }]);
     try {
-      const { data } = await apiClient.post('/financial-assistant', { message, context, currency, localDate: localSalesDate() });
+      const { data } = await apiClient.post('/financial-assistant', { message, context, currency, localDate: localSalesDate(), platform: 'mobile' });
       setContext(data.data.context ?? {});
       setChoices(data.data.choices ?? []);
       setActions(Array.isArray(data.data.actions) ? data.data.actions.filter(isAssistantAction).slice(0, 15) : []);
@@ -77,7 +84,7 @@ export function FinancialAssistantScreen() {
           <Text style={styles.backText}>Voltar</Text>
         </TouchableOpacity>
         <View style={styles.heading}>
-          <View style={styles.avatar}><Ionicons name="chatbubbles" size={25} color="#fff" /></View>
+          <Image source={assistantMascot} style={styles.headerMascot} resizeMode="contain" accessible={false} />
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Assistente DocePreço</Text>
             <Text style={styles.subtitle}>Cadastre ingredientes, receitas e vendas por mensagem</Text>
@@ -87,8 +94,13 @@ export function FinancialAssistantScreen() {
       <ScrollView ref={scroll} onContentSizeChange={() => { if (messages.length) scroll.current?.scrollToEnd({ animated: true }); }}
         style={{ flex: 1 }} contentContainerStyle={styles.conversation} keyboardShouldPersistTaps="handled">
         {!messages.length && <>
-          <Text style={styles.welcome}>Como posso ajudar?</Text>
-          <Text style={styles.subtitle}>Escolha uma conversa para começar ou escreva sua pergunta abaixo.</Text>
+          <View style={styles.welcomeRow}>
+            <View style={styles.welcomeCopy}>
+              <Text style={styles.welcome}>Como posso ajudar?</Text>
+              <Text style={styles.subtitle}>Escolha uma conversa para começar ou escreva sua pergunta abaixo.</Text>
+            </View>
+            <Image source={assistantMascot} style={styles.welcomeMascot} resizeMode="contain" accessibilityLabel="Mascote do DocePreço" />
+          </View>
           {suggestions.map(item => <TouchableOpacity key={item.title} accessibilityRole="button"
             accessibilityLabel={item.title + '. ' + item.detail} onPress={() => void send(item.question)}
             activeOpacity={0.8} style={styles.suggestion}>
@@ -144,11 +156,14 @@ const styles = StyleSheet.create({
   back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 40 },
   backText: { color: colors.primaryDark, fontSize: 15, fontWeight: '700' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 46, height: 46, borderRadius: 15, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center' },
+  headerMascot: { width: 54, height: 54 },
   title: { fontSize: 23, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },
   conversation: { padding: 16, gap: 12 },
   welcome: { fontSize: 22, fontWeight: '700', color: colors.text, marginTop: 4 },
+  welcomeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 112 },
+  welcomeCopy: { flex: 1, gap: 5 },
+  welcomeMascot: { width: 105, height: 112 },
   suggestion: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 76,
     borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff' },
   suggestionIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: colors.pinkBg2, alignItems: 'center', justifyContent: 'center' },

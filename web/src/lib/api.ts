@@ -524,6 +524,12 @@ export interface OnlineUsersSnapshot {
   users: Array<{ id: string; companyName: string; email: string; lastSignalAt: string }>;
 }
 
+export interface AssistantUsage {
+  days: number;
+  totals: { visitors: number; users: number; opens: number; questions: number; mobile_users: number; web_users: number };
+  daily: Array<{ day: string; visitors: number; users: number; opens: number; questions: number }>;
+}
+
 // ── Endpoints ─────────────────────────────────────────────────────────────
 
 export const api = {
@@ -539,6 +545,7 @@ export const api = {
   getConversionOpportunities: () => req<ConversionOpportunitiesData>('/admin/conversion-opportunities'),
   getStats: () => req<Stats>('/admin/stats'),
   getOnlineUsers: () => req<OnlineUsersSnapshot>('/admin/online-users', { cache: 'no-store' }),
+  getAssistantUsage: (days: 7 | 30 | 90) => req<AssistantUsage>('/admin/assistant-usage?days=' + days, { cache: 'no-store' }),
 
   getSubscriptionDashboard: () => req<SubscriptionDashboard>('/admin/subscriptions'),
   downloadRegistrationSubscriptionReport: async () => {

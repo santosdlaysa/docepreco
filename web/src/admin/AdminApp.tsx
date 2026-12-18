@@ -8,6 +8,7 @@ import { AgentMaterialsPage } from '../pages/AgentMaterialsPage';
 import { ActivationPage } from '../pages/ActivationPage';
 import type { NotificationDraft } from '../data/agentMaterials';
 import { BusinessMetricsPage } from '../pages/BusinessMetricsPage';
+import { AssistantUsagePage } from '../pages/AssistantUsagePage';
 import { UsersPage } from '../pages/UsersPage';
 import { StoresPage } from '../pages/StoresPage';
 import { LogsPage } from '../pages/LogsPage';
@@ -87,7 +88,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 type Page = 'dashboard' | 'subscriptions' | 'reports' | 'metrics' | 'activity' | 'users' | 'stores' | 'banners' | 'notifications' | 'tips' | 'logs' | 'requests' | 'settings'
-  | 'ingredients' | 'recipes' | 'plans' | 'flags' | 'faq' | 'coupons' | 'categories' | 'feedbacks' | 'suggestions' | 'changelog' | 'onboarding' | 'telegram' | 'support' | 'whatsapp' | 'pix' | 'referrals' | 'checkin' | 'database' | 'ads' | 'security' | 'user-lifecycle' | 'agent-materials' | 'activation';
+  | 'ingredients' | 'recipes' | 'plans' | 'flags' | 'faq' | 'coupons' | 'categories' | 'feedbacks' | 'suggestions' | 'changelog' | 'onboarding' | 'telegram' | 'support' | 'whatsapp' | 'pix' | 'referrals' | 'checkin' | 'database' | 'ads' | 'security' | 'user-lifecycle' | 'agent-materials' | 'activation' | 'assistant-usage';
 
 interface NavItem {
   id: Page;
@@ -103,6 +104,7 @@ const NAV: NavItem[] = [
   { id: 'agent-materials', label: 'Materiais do time', icon: Bot },
   { id: 'activation', label: 'Ativação de usuários', icon: Activity },
   { id: 'metrics', label: 'Métricas de Negócio', icon: Activity },
+  { id: 'assistant-usage', label: 'Uso do assistente', icon: Bot },
   { id: 'activity', label: 'Cadastros ativos', icon: UserRoundPlus },
   { id: 'users', label: 'Usuários', icon: Users },
   { id: 'user-lifecycle', label: 'Inativos e excluídos', icon: UserX },
@@ -483,6 +485,7 @@ export default function AdminApp() {
                 navigate('notifications');
               }} />}
             {page === 'metrics' && <BusinessMetricsPage toast={toast} />}
+            {page === 'assistant-usage' && <AssistantUsagePage />}
             {page === 'activity' && <ActivityUsersPage />}
             {page === 'users' && !impersonateUserId && <UsersPage toast={toast} onImpersonate={setImpersonateUserId} />}
             {page === 'user-lifecycle' && <UserLifecyclePage toast={toast} />}

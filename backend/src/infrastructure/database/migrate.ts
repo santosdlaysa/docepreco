@@ -165,6 +165,16 @@ CREATE TABLE IF NOT EXISTS request_logs (
   ts TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS assistant_usage_events (
+  id BIGSERIAL PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  event_type VARCHAR(10) NOT NULL CHECK (event_type IN ('open', 'question')),
+  platform VARCHAR(10) NOT NULL CHECK (platform IN ('mobile', 'web')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS assistant_usage_events_created_at_idx ON assistant_usage_events (created_at);
+CREATE INDEX IF NOT EXISTS assistant_usage_events_user_id_idx ON assistant_usage_events (user_id);
+
 -- Cache de geolocalização de IP (área de Segurança). Preenchido sob demanda via
 -- ip-api.com; ver infrastructure/services/geoService.ts. fetched_at controla o TTL.
 CREATE TABLE IF NOT EXISTS ip_geo (
