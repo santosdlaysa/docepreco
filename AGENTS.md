@@ -24,6 +24,10 @@ A configuração autoriza preparar materiais, analisar fontes disponíveis e pro
 
 Guia de uso: `docs/time-agentes/README.md`.
 
+## Atualizações do app
+
+A usuária autoriza publicar EAS Update em produção após alterações compatíveis com OTA no app. Execute os testes relevantes e publique nos runtimes de produção ativos compatíveis. Informe os grupos publicados e sinalize quando for necessária uma nova build nativa.
+
 ## Verificação das entregas
 
 A usuária solicita testes em todas as entregas. Execute verificações adequadas ao trabalho: referências e links locais, contagens e limites de texto, cálculos com exemplos conhecidos e testes técnicos relevantes quando houver alteração de código. Registre o que foi executado, seu resultado e as limitações. Não confunda revisão documental com teste em dispositivo ou produção. Não executar envios, transações ou acesso a produção apenas para testar sem autorização correspondente.

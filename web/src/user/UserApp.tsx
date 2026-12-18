@@ -244,13 +244,15 @@ function Shell() {
               key={n.id}
               onClick={() => navigate(n.id)}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-all text-left relative ${
-                active
+                n.id === 'financialAssistant'
+                  ? 'bg-primary-700 hover:bg-primary-800 text-white font-bold py-3 mb-2'
+                  : active
                   ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
                   : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
               }`}
             >
               {active && <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-primary-500 rounded-r-full" />}
-              <Icon size={16} className={active ? 'text-primary-500' : 'text-gray-400 dark:text-gray-500'} />
+              <Icon size={n.id === 'financialAssistant' ? 20 : 16} className={n.id === 'financialAssistant' ? 'text-white' : active ? 'text-primary-500' : 'text-gray-400 dark:text-gray-500'} />
               <span className="flex-1">{t(`nav.${n.id}`)}</span>
               {locked && (
                 <span

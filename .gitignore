@@ -30,3 +30,6 @@ sentry.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Arquivos temporários locais (builds, previews, perfis de navegador)
+tmp/

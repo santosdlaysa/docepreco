@@ -7,6 +7,7 @@ type RepoMock = {
   create: jest.Mock;
   update: jest.Mock;
   delete: jest.Mock;
+  findById: jest.Mock;
 };
 
 const makeRepo = (): RepoMock => ({
@@ -15,6 +16,7 @@ const makeRepo = (): RepoMock => ({
   create: jest.fn(),
   update: jest.fn(),
   delete: jest.fn(),
+  findById: jest.fn(),
 });
 
 const repos = {
@@ -188,6 +190,7 @@ beforeEach(() => {
   for (const repo of Object.values(repos)) {
     for (const method of Object.values(repo)) method.mockReset();
   }
+  repos.banner.findById.mockResolvedValue({ id: 'item-1' });
 });
 
 describe.each(configs)('CRUD funcional: $name', (config) => {

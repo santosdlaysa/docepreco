@@ -8,6 +8,8 @@ import { parseLocaleNumber } from '../number';
 import { deductStockForItems, reverseStockForItems } from '../stockDeduction';
 import { getCustomProducts, addCustomProduct, computeDiscountAmount, DiscountType } from '../customProducts';
 import { useTranslation } from 'react-i18next';
+import { salesInDateRange } from '../salesDateRange';
+import { calculateSalesProfit, type ProfitSummary } from '../salesProfit';
 
 const PAYMENT_KEYS = ['pix', 'dinheiro', 'credito', 'debito', 'cartao'];
 
@@ -19,6 +21,9 @@ export function SalesPage({ toast }: { toast: ToastFn }) {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Sale | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [profit, setProfit] = useState<ProfitSummary | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -37,7 +42,28 @@ export function SalesPage({ toast }: { toast: ToastFn }) {
     load();
   }, [load]);
 
-  const total = sales.reduce((sum, s) => sum + (s.totalRevenue || 0), 0);
+  const invalidRange = !!(startDate && endDate && endDate < startDate);
+  const visibleSales = invalidRange ? [] : salesInDateRange(sales, startDate, endDate);
+  const total = visibleSales.reduce((sum, s) => sum + (s.totalRevenue || 0), 0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setProfit(null);
+    if ((!startDate && !endDate) || (startDate && endDate && endDate < startDate) || loading) return;
+    const selected = salesInDateRange(sales, startDate, endDate);
+    const ids = [...new Set(selected.map(s => s.recipeId).filter(Boolean))];
+    void Promise.all([
+      userApi.listExpenses(),
+      Promise.all(ids.map(async id => {
+        try { return [id, (await userApi.calculateRecipe(id)).costPerUnit] as const; }
+        catch { return null; }
+      })),
+    ]).then(([expenses, entries]) => {
+      const costs = Object.fromEntries(entries.filter((entry): entry is readonly [string, number] => entry !== null));
+      if (!cancelled) setProfit(calculateSalesProfit(sales, expenses, costs, startDate, endDate));
+    }).catch(() => { if (!cancelled) setProfit(null); });
+    return () => { cancelled = true; };
+  }, [sales, startDate, endDate, loading]);
 
   const handleDelete = async () => {
     if (!confirmId) return;
@@ -55,20 +81,45 @@ export function SalesPage({ toast }: { toast: ToastFn }) {
     <div>
       <Header
         title={t('sales.title')}
-        subtitle={t('sales.subtitle', { count: sales.length, total: formatBRL(total) })}
+        subtitle={t('sales.subtitle', { count: visibleSales.length, total: formatBRL(total) })}
         onAdd={() => setCreating(true)}
         addLabel={t('sales.register')}
       />
+
+      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+        <label className="text-sm text-gray-700 dark:text-gray-200">
+          {t('sales.filterFrom')}
+          <input type="date" value={startDate} onChange={e => {
+            const value = e.target.value;
+            if (!endDate || endDate === startDate) setEndDate(value);
+            setStartDate(value);
+          }} className={`${inputClass} mt-1 block`} />
+        </label>
+        <label className="text-sm text-gray-700 dark:text-gray-200">
+          {t('sales.filterTo')}
+          <input type="date" value={endDate} min={startDate || undefined} onChange={e => setEndDate(e.target.value)} className={`${inputClass} mt-1 block`} />
+        </label>
+        {(startDate || endDate) && <button type="button" onClick={() => { setStartDate(''); setEndDate(''); }} className="px-3 py-2 text-sm font-medium text-primary-600">{t('sales.clearFilter')}</button>}
+        {invalidRange && <p role="alert" className="text-sm text-red-600">{t('sales.invalidRange')}</p>}
+      </div>
+
+      {(startDate || endDate) && !invalidRange && (
+        <div className="mb-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800" aria-live="polite">
+          <p className="text-sm text-gray-600 dark:text-gray-300">{profit?.missingCostCount ? t('sales.partialProfit') : t('sales.estimatedProfit')}</p>
+          <p className="text-2xl font-bold text-green-600 dark:text-green-400">{profit?.amount == null ? t('sales.profitUnavailable') : formatBRL(profit.amount)}</p>
+          {!!profit?.missingCostCount && <p className="text-sm text-gray-600 dark:text-gray-300">{t('sales.missingCost', { count: profit.missingCostCount, custom: profit.customSaleCount })}</p>}
+        </div>
+      )}
 
       {loading ? (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
           <TableSkeleton rows={6} cols={3} />
         </div>
-      ) : sales.length === 0 ? (
-        <EmptyState icon={ShoppingCart} text={t('sales.empty')} />
+      ) : visibleSales.length === 0 ? (
+        <EmptyState icon={ShoppingCart} text={startDate || endDate ? t('sales.noMatches') : t('sales.empty')} />
       ) : (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
-          {sales.map(s => (
+          {visibleSales.map(s => (
             <div key={s.id} className="flex items-center gap-3 px-4 py-3">
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-gray-900 dark:text-white truncate">
@@ -85,6 +136,7 @@ export function SalesPage({ toast }: { toast: ToastFn }) {
                   {s.clientName && !s.orderId ? ` · ${t('sales.soldTo', { name: s.clientName })}` : ''}
                   {s.notes ? ` · ${s.notes}` : ''}
                 </p>
+                {!s.recipeId && <p className="text-xs text-gray-500 dark:text-gray-400">{t('sales.customNoCost')}</p>}
               </div>
               <span className="font-semibold text-green-600 dark:text-green-400">{formatBRL(s.totalRevenue)}</span>
               <button onClick={() => setEditing(s)} className={iconBtn} title={t('sales.edit')}>

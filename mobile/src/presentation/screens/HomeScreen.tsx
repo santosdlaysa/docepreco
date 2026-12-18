@@ -25,10 +25,15 @@ import { useAuth } from '../../context/AuthContext';
 import { authApi } from '../../data/api/authApi';
 import { statsApi, AppStats } from '../../data/api/statsApi';
 import { saleApi } from '../../data/api/saleApi';
+import { recipeApi } from '../../data/api/recipeApi';
+import { expenseApi } from '../../data/api/expenseApi';
+import { calculateDailyProfit, type ProfitSummary } from '../../domain/services/dailyProfit';
+import { SalesProfitHelp } from '../components/SalesProfitHelp';
+import { AssistantEntryCard } from '../components/AssistantEntryCard';
 import { Sale } from '../../domain/entities/Sale';
 import { localSalesDate, salesOnDate, sumSaleRevenue } from '../../domain/services/todaySales';
 import { isDemoMode } from '../../data/demo/demoMode';
-import { demoStatsApi, demoSaleApi, demoStoreApi } from '../../data/demo/demoApi';
+import { demoStatsApi, demoSaleApi, demoStoreApi, demoRecipeApi, demoExpenseApi } from '../../data/demo/demoApi';
 import { storeApi } from '../../data/api/storeApi';
 import { getMissingStoreItems } from '../utils/storeSetup';
 import { usePremium } from '../context/PremiumContext';
@@ -193,9 +198,9 @@ export const HomeScreen: React.FC = () => {
     ]);
   };
 
-  useEffect(() => {
-    loadData().finally(() => setLoading(false));
-  }, []);
+  useFocusEffect(useCallback(() => {
+    void loadData().finally(() => setLoading(false));
+  }, [isMaster, impersonatedCompany]));
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -285,7 +290,25 @@ export const HomeScreen: React.FC = () => {
   const today = localSalesDate();
   const todaySales = useMemo(() => salesOnDate(allSales, today), [allSales, today]);
   const todayRevenue = useMemo(() => sumSaleRevenue(todaySales), [todaySales]);
-  const todayProfit = useMemo(() => Math.round(todayRevenue * 0.58), [todayRevenue]);
+  const [todayProfit, setTodayProfit] = useState<ProfitSummary | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setTodayProfit(null);
+    const recipes = isDemoMode() ? demoRecipeApi : recipeApi;
+    const expenses = isDemoMode() ? demoExpenseApi : expenseApi;
+    const ids = [...new Set(todaySales.map(s => s.recipeId).filter((id): id is string => !!id))];
+    void Promise.all([
+      expenses.getAll(today.slice(0, 7)),
+      Promise.all(ids.map(async id => {
+        try { return [id, (await recipes.calculate(id)).costPerUnit] as const; }
+        catch { return null; }
+      })),
+    ]).then(([dailyExpenses, entries]) => {
+      const costs = Object.fromEntries(entries.filter((entry): entry is readonly [string, number] => entry !== null));
+      if (!cancelled) setTodayProfit(calculateDailyProfit(todaySales, dailyExpenses, costs, today));
+    }).catch(() => { if (!cancelled) setTodayProfit(null); });
+    return () => { cancelled = true; };
+  }, [todaySales, today]);
 
   const weeklyData = useMemo(() => {
     const days: number[] = [];
@@ -400,6 +423,8 @@ export const HomeScreen: React.FC = () => {
             </View>
           </View>
         )}
+
+        <AssistantEntryCard onPress={() => navigation.navigate('FinancialAssistant' as never)} />
 
         {/* ═══════ CHECK-IN DIÁRIO ═══════ */}
         <CheckinWidget />
@@ -548,8 +573,8 @@ export const HomeScreen: React.FC = () => {
 
             <View style={s.heroFooter}>
               <View style={s.heroFooterItem}>
-                <Text style={s.heroFooterLbl}>Lucro estimado hoje</Text>
-                <Text style={s.heroFooterVal}>{formatCurrency(todayProfit)}</Text>
+                <Text style={s.heroFooterLbl}>{todayProfit?.missingCostCount ? 'Lucro parcial hoje' : 'Lucro estimado hoje'}</Text>
+                <Text style={s.heroFooterVal}>{todayProfit?.amount == null ? 'Indisponível' : formatCurrency(todayProfit.amount)}</Text>
               </View>
               <View style={s.heroFooterDivider} />
               <View style={s.heroFooterItem}>
@@ -557,6 +582,7 @@ export const HomeScreen: React.FC = () => {
                 <Text style={s.heroFooterVal}>{formatCurrency(stats?.monthlyRevenue ?? 0)}</Text>
               </View>
             </View>
+            <SalesProfitHelp summary={todayProfit} onHero />
           </LinearGradient>
         </View>
 

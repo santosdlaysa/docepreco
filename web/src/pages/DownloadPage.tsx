@@ -1,5 +1,6 @@
-import { Smartphone, Download, ArrowRight } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { Smartphone, Download, ArrowRight, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import brandLogo from '../assets/docepreco-logo.png';
 
 export function DownloadPage() {
   const [copied, setCopied] = useState<'ios' | 'android' | null>(null);
@@ -15,17 +16,20 @@ export function DownloadPage() {
       <div className="max-w-md w-full">
         {/* Card */}
         <div className="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 text-center">
-          {/* Icon */}
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-primary-500 to-pink-600 mb-6 shadow-lg">
-            <Smartphone size={40} className="text-white" />
-          </div>
+          <img src={brandLogo} alt="" width={650} height={476} className="mx-auto mb-4 h-20 w-auto" />
 
           {/* Title */}
-          <h1 className="text-3xl sm:text-4xl font-black text-gray-900 mb-2">Doce Preço</h1>
-          <p className="text-gray-500 mb-8">Baixe o app e comece a lucrar com seus doces</p>
+          <h1 className="text-3xl sm:text-4xl font-black text-gray-900 mb-2">Baixe o DocePreço</h1>
+          <p className="text-gray-600 mb-5">Calcule custos e organize as receitas e vendas da sua confeitaria.</p>
 
-          {/* Divider */}
-          <div className="w-12 h-1 bg-gradient-to-r from-primary-500 to-pink-500 rounded-full mx-auto mb-8" />
+          <a href="/#assistente-financeiro" className="mb-6 flex items-start gap-3 rounded-2xl bg-primary-50 p-4 text-left text-primary-800 transition-colors hover:bg-primary-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500">
+            <Sparkles size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold">Assistente Financeiro com IA</span>
+              <span className="mt-1 block text-sm leading-snug text-gray-700">Pergunte sobre suas receitas, preços e lucro.</span>
+            </span>
+            <ArrowRight size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          </a>
 
           {/* iOS Download */}
           <div className="mb-4">
@@ -82,12 +86,6 @@ export function DownloadPage() {
           <p className="mt-8 text-xs text-gray-400">
             Gratuito para começar. Sem cartão de crédito.
           </p>
-        </div>
-
-        {/* Social Hint */}
-        <div className="mt-8 text-center text-white text-sm">
-          <p>Compartilhe na sua bio do Instagram 👇</p>
-          <p className="text-white/70 text-xs mt-2">Coloque o link desta página na sua bio</p>
         </div>
       </div>
     </div>

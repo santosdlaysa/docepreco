@@ -7,7 +7,8 @@ process.env.JWT_SECRET = 'recipes-e2e-secret';
 // ── Mock do pool de banco ───────────────────────────────────────────────────
 const mockQuery = jest.fn();
 jest.mock('../infrastructure/database/connection', () => ({
-  pool: { query: (...args: unknown[]) => mockQuery(...args) },
+  pool: { query: (...args: unknown[]) => String(args[0]).includes('FROM recipe_slot_purchases')
+    ? Promise.resolve({ rows: [{ count: 0 }] }) : mockQuery(...args) },
 }));
 
 // Evita carregar expo-server-sdk (ESM) via cadeia referralService → pushService

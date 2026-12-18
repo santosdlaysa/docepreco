@@ -208,7 +208,15 @@ export class PixController {
         }
         if (winbackOffer) await attachPixRequest(winbackOffer.id, request.id);
         try {
-          const data = await issueEfiSubscriptionPix(request.id, finalCents);
+          const { first_issue: firstIssue, ...data } = await issueEfiSubscriptionPix(request.id, finalCents);
+          if (firstIssue) {
+            try {
+              const user = await userRepo.findById(userId);
+              await notifyPixRequest(user?.companyName ?? 'Usuário', user?.email ?? '', finalLabel, finalCents);
+            } catch (notificationError) {
+              console.error('[PIX Efí] Falha ao notificar solicitação:', notificationError);
+            }
+          }
           res.status(pending ? 200 : 201).json({ success: true, data });
         } catch (error) {
           console.error('[PIX Efí] Falha ao gerar o Pix:', error);
@@ -519,7 +527,14 @@ export class PixController {
           return;
         }
         try {
-          const data = await issueEfiSubscriptionPix(request.id, diffCents);
+          const { first_issue: firstIssue, ...data } = await issueEfiSubscriptionPix(request.id, diffCents);
+          if (firstIssue) {
+            try {
+              await notifyPixRequest(user?.companyName ?? 'Usuário', user?.email ?? '', label, diffCents);
+            } catch (notificationError) {
+              console.error('[PIX Efí] Falha ao notificar upgrade:', notificationError);
+            }
+          }
           res.status(pending ? 200 : 201).json({ success: true, data: { ...data, diff_cents: diffCents, master_cents: masterCents } });
         } catch (error) {
           console.error('[PIX Efí] Falha ao gerar o upgrade:', error);

@@ -24,6 +24,17 @@ function repositoryReturning(sale_date: unknown) {
 }
 
 describe('PostgresSaleRepository sale date mapping', () => {
+  it('requests calendar dates as text for all sale lookups', async () => {
+    const query = jest.fn().mockResolvedValue({ rows: [saleRow('2026-11-27')] });
+    const repo = new PostgresSaleRepository({ query } as never);
+    await repo.findAll('user-1');
+    await repo.findById('sale-1', 'user-1');
+    await repo.findRecentOrderLinkedDuplicate('recipe-1', 'notes', 'user-1');
+    for (const [sql] of query.mock.calls) {
+      expect(sql).toContain("to_char(s.sale_date, 'YYYY-MM-DD') AS sale_date");
+    }
+  });
+
   it('preserves PostgreSQL DATE strings as calendar dates', async () => {
     const sales = await repositoryReturning('2026-11-27').findAll('user-1');
 
