@@ -16,6 +16,7 @@ for (const file of [
   'src/presentation/components/UpdateGate.tsx',
   'src/data/api/assistantActions.ts',
   'src/presentation/components/WhatsNewModal.tsx',
+  'assets/assistant-mascot.png',
 ]) copy(file);
 const navigatorPath = path.join(target, 'src/presentation/navigation/AppNavigator.tsx');
 const navigator = fs.readFileSync(navigatorPath, 'utf8').replace(
