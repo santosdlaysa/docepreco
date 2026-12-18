@@ -407,6 +407,7 @@ function PremiumSubscribersTable({ subscribers }: { subscribers: PremiumSubscrib
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [platform, setPlatform] = useState<string | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   // Plataformas presentes entre os assinantes (para as opções do filtro)
   const platforms = useMemo(() => {
@@ -452,7 +453,14 @@ function PremiumSubscribersTable({ subscribers }: { subscribers: PremiumSubscrib
               {paged.map((s, i) => {
                 const r = timeRemaining(s.premiumUntil);
                 return (
-                  <tr key={s.id} className="border-b border-gray-50 dark:border-gray-700/30 hover:bg-gray-50/50 dark:hover:bg-gray-700/20 transition-colors">
+                  <tr
+                    key={s.id}
+                    onClick={() => setSelectedUserId(s.id)}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedUserId(s.id); } }}
+                    tabIndex={0}
+                    title="Ver detalhes do usuário"
+                    className="border-b border-gray-50 dark:border-gray-700/30 hover:bg-gray-50/50 dark:hover:bg-gray-700/20 transition-colors cursor-pointer focus:outline-none focus-visible:bg-gray-50 dark:focus-visible:bg-gray-700/30"
+                  >
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar name={s.companyName} index={i} />
@@ -473,6 +481,7 @@ function PremiumSubscribersTable({ subscribers }: { subscribers: PremiumSubscrib
           <Pagination page={page} totalPages={totalPages} onPrev={() => setPage(p => p - 1)} onNext={() => setPage(p => p + 1)} />
         </>
       )}
+      {selectedUserId && <UserDetailModal userId={selectedUserId} onClose={() => setSelectedUserId(null)} />}
     </div>
   );
 }
