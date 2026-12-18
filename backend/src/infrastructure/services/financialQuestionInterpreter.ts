@@ -5,6 +5,11 @@ export async function interpretFinancialQuestion(
   message: string, recipes: Pick<Recipe, 'id' | 'name'>[], previous: FinancialContext,
 ): Promise<FinancialContext> {
   const fallback = parseFinancialQuestion(message, recipes);
+  // Straightforward price questions and explicit costs need no model call.
+  if ((fallback.recipeId || fallback.draftName) && fallback.quantity &&
+      /^\s*quanto\s+(cobra|cobro|cobrar|vender|vendo)\b/i.test(message) &&
+      !/R\$|%|\b(meta|margem|lucro)\b/i.test(message)) return fallback;
+  if (fallback.totalCost && /^\s*(custo total|gastei|custou)\b/i.test(message)) return fallback;
   const key = process.env.OPENAI_API_KEY?.trim();
   if (!key) return fallback;
   const candidates = recipes.slice(0, 200);
@@ -42,9 +47,9 @@ export async function interpretFinancialQuestion(
       quantity: Number.isSafeInteger(parsed.quantity) ? numeric(parsed.quantity, 100000) ?? fallback.quantity : fallback.quantity,
       salePrice: numeric(parsed.salePrice, 1000000) ?? fallback.salePrice,
       margin: numeric(parsed.margin, 99) ?? fallback.margin,
-      draftName: !fallback.recipeId && !candidates.some(r => r.id === parsed.recipeId) && typeof parsed.draftName === 'string' && parsed.draftName.trim()
-        ? parsed.draftName.trim().slice(0, 100) : undefined,
-      totalCost: /(?:custo|gastei|gasto|gastos|custou)/i.test(message) ? numeric(parsed.totalCost, 100000000) : undefined,
+      draftName: !fallback.recipeId && !candidates.some(r => r.id === parsed.recipeId)
+        ? (typeof parsed.draftName === 'string' && parsed.draftName.trim() ? parsed.draftName.trim().slice(0, 100) : fallback.draftName) : undefined,
+      totalCost: /(?:custo|gastei|gasto|gastos|custou)/i.test(message) ? numeric(parsed.totalCost, 100000000) ?? fallback.totalCost : undefined,
       targetProfit: /(?:lucr|lucro|ganhar|meta|resultado)/i.test(message) ? numeric(parsed.targetProfit, 100000000) : undefined,
     };
   } catch { return fallback; }

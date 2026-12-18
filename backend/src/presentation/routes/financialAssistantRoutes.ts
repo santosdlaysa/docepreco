@@ -4,8 +4,8 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { PostgresRecipeRepository } from '../../infrastructure/repositories/PostgresRecipeRepository';
 import { PostgresIngredientRepository } from '../../infrastructure/repositories/PostgresIngredientRepository';
 import { getInactiveRecipeIds } from '../../domain/services/recipeAccess';
-import { FinancialContext, financialSimulation, normalizeFinancialText } from '../../domain/services/financialAssistant';
-import { appHelpCatalog } from '../../domain/services/appHelpCatalog';
+import { FinancialContext, financialSimulation, normalizeFinancialText, isExampleFollowUp, pricingExample, parseFinancialQuestion } from '../../domain/services/financialAssistant';
+import { appHelpCatalog, appHelpExample, isAppHelpTopic } from '../../domain/services/appHelpCatalog';
 import { interpretAppHelp } from '../../infrastructure/services/appHelpInterpreter';
 import { interpretFinancialQuestion, suggestIngredients } from '../../infrastructure/services/financialQuestionInterpreter';
 import { CalculateRecipeUseCase } from '../../application/use-cases/calculation/CalculateRecipeUseCase';
@@ -25,6 +25,22 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
   try {
     const userId = req.userId!;
     const raw = req.body?.context ?? {};
+    const currency = typeof req.body?.currency === 'string' && /^[A-Z]{3}$/.test(req.body.currency) ? req.body.currency : 'BRL';
+    if (isExampleFollowUp(message) && (raw.helpTopic === 'pricing' || raw.recipeId || raw.draftName || raw.quantity)) {
+      const quantity = Number.isSafeInteger(raw.quantity) && raw.quantity > 0 && raw.quantity <= 100000 ? raw.quantity : 20;
+      const context = {
+        helpTopic: 'pricing', quantity,
+        ...(typeof raw.recipeId === 'string' ? { recipeId: raw.recipeId.slice(0, 100) } : {}),
+        ...(typeof raw.draftName === 'string' ? { draftName: raw.draftName.slice(0, 100) } : {}),
+      };
+      res.json({ success: true, data: { context, reply: pricingExample(quantity, currency) } }); return;
+    }
+    const previousTopic: unknown = raw.helpTopic;
+    if (isExampleFollowUp(message) && isAppHelpTopic(previousTopic)) {
+      const example = appHelpExample(previousTopic);
+      res.json({ success: true, data: { context: { helpTopic: previousTopic }, reply: example
+        ?? `Qual etapa de ${appHelpCatalog[previousTopic].title.toLowerCase()} você gostaria de ver em um exemplo?` } }); return;
+    }
     const help = await interpretAppHelp(message, raw.helpTopic);
     if (help.kind === 'help') {
       const topic = appHelpCatalog[help.topic];
@@ -53,22 +69,34 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
       totalCost: number(raw.totalCost, 100000000),
       targetProfit: number(raw.targetProfit, 100000000),
     };
+    const localIntent = parseFinancialQuestion(message, available);
+    if (localIntent.draftName && localIntent.quantity) {
+      const options = available.filter(r => normalizeFinancialText(r.name).split(' ')[0].replace(/s$/, '') === localIntent.draftName);
+      if (options.length > 1) {
+        res.json({ success: true, data: { context: { quantity: localIntent.quantity },
+          reply: 'Encontrei mais de uma receita parecida. Qual delas você quer usar para calcular o preço?',
+          choices: options.slice(0, 30).map(r => r.name) } }); return;
+      }
+    }
     const intent = await interpretFinancialQuestion(message, available, previous);
     const changed = (!!intent.recipeId && intent.recipeId !== previous.recipeId) ||
       (!!intent.draftName && intent.draftName !== previous.draftName);
-    const context: FinancialContext = { ...(changed ? {} : previous),
+    const context: FinancialContext = { ...(changed ? (!previous.recipeId && !previous.draftName ? { quantity: previous.quantity } : {}) : previous),
       ...Object.fromEntries(Object.entries(intent).filter(([, v]) => v !== undefined)) };
     if (intent.recipeId) { delete context.draftName; delete context.totalCost; }
     if (intent.draftName) delete context.recipeId;
     if (previous.quantity && intent.quantity && previous.quantity !== intent.quantity && !intent.totalCost) delete context.totalCost;
     if (context.draftName && !context.recipeId) {
-      const currency = typeof req.body?.currency === 'string' && /^[A-Z]{3}$/.test(req.body.currency) ? req.body.currency : 'BRL';
       const fmt = (n: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(n);
-      const suggestion = changed || intent.quantity ? await suggestIngredients(context.draftName, context.quantity) : null;
+      const wantsIngredients = /\b(ingredientes|ingrediente|materiais|material)\b/.test(normalizeFinancialText(message));
+      const suggestion = wantsIngredients && (changed || intent.quantity) ? await suggestIngredients(context.draftName, context.quantity) : null;
       const lines = [`Simulação de ${context.draftName}`];
       if (suggestion) lines.push(`Sugestão inicial de ingredientes e materiais, a conferir:\n${suggestion}`);
       if (!context.quantity) lines.push('Quantas unidades você pretende produzir?');
-      else if (!context.totalCost) lines.push(`Para ${context.quantity} unidades, informe o custo total do lote, incluindo ingredientes, embalagens, mão de obra e demais gastos. Exemplo de resposta: custo total R$ 80.`);
+      else if (!context.totalCost) {
+        lines.push(pricingExample(context.quantity, currency));
+        lines.push('Qual foi o custo total do seu lote, incluindo ingredientes, embalagem e demais gastos?');
+      }
       else {
         const unit = context.totalCost / context.quantity;
         lines.push(`Custo por unidade: ${fmt(unit)}. Custo do lote: ${fmt(context.totalCost)}.`);
@@ -88,7 +116,7 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
     }
     const recipe = available.find(r => r.id === context.recipeId);
     if (!recipe) {
-      res.json({ success: true, data: { context: {}, reply: available.length
+      res.json({ success: true, data: { context: { helpTopic: 'pricing', quantity: context.quantity }, reply: available.length
         ? 'Qual receita você quer analisar? Informe o nome de uma receita cadastrada.'
         : 'Ainda não há receitas disponíveis. Cadastre uma receita com ingredientes, rendimento e custos para fazer a simulação.',
         choices: available.slice(0, 30).map(r => r.name) } }); return;
@@ -107,7 +135,6 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
     const calculation = await new CalculateRecipeUseCase(recipes, ingredients).execute(recipe.id, userId);
     const simulation = financialSimulation(recipe, owned, context, calculation);
     if (!simulation.complete) throw new Error('Incomplete calculation');
-    const currency = typeof req.body?.currency === 'string' && /^[A-Z]{3}$/.test(req.body.currency) ? req.body.currency : 'BRL';
     let formatter: Intl.NumberFormat;
     try { formatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency }); }
     catch { formatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }); }

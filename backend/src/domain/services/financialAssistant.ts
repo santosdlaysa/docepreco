@@ -14,13 +14,41 @@ export function normalizeFinancialText(text: string): string {
 /** Conservative fallback when the language service is unavailable. */
 export function parseFinancialQuestion(message: string, recipes: Pick<Recipe, 'id' | 'name'>[]): FinancialIntent {
   const normalized = normalizeFinancialText(message);
-  const matches = recipes.filter(r => normalized.includes(normalizeFinancialText(r.name)))
+  let matches = recipes.filter(r => {
+    const name = normalizeFinancialText(r.name);
+    return !!name && (normalized.includes(name) ||
+      normalized.split(' ').some(word => word.length > 3 && word.replace(/s$/, '') === name));
+  })
     .sort((a, b) => b.name.length - a.name.length);
-  const quantity = message.match(/\b(\d+)\s*(?:unidades?|un\b|por[cç][oõ]es|geladinhos?|bolos?|doces?|copos?)\b/i);
+  const product = message.match(/\b(\d+)\s+(?:(?:unidades?|un)\s+(?:de\s+)?)?([a-zÀ-ÿ]+)\b/i);
+  const quantity = message.match(/\b(\d+)\s*(?:unidades?|un\b|por[cç][oõ]es|geladinhos?|bolos?|doces?|copos?|brigadeiros?)\b/i)
+    ?? (product && !/^(reais|real|por|de|r)$/i.test(product[2]) ? product : null);
   const price = message.match(/(?:vender|vendo|cobrar|pre[cç]o(?:\s+de)?|por)\s*(?:a\s+)?R\$\s*(\d+(?:[.,]\d+)?)/i);
   const margin = message.match(/margem\s*(?:de\s*)?(\d+(?:[.,]\d+)?)\s*%/i);
+  const cost = message.match(/(?:custo\s+total|gastei|custou)\s*(?:de\s*)?R\$\s*(\d+(?:[.,]\d+)?)/i);
   const number = (s: string | undefined) => s ? Number(s.replace(',', '.')) : undefined;
-  return { recipeId: matches[0]?.id, quantity: number(quantity?.[1]), salePrice: number(price?.[1]), margin: number(margin?.[1]) };
+  const isPricing = /\b(cobra|cobro|cobrar|vender|vendo|preco|valor|custa|custo)\b/.test(normalized);
+  const productWord = product?.[2] && normalizeFinancialText(product[2]).replace(/s$/, '');
+  if (!matches.length && isPricing && productWord && !/^(unidade|un|reai|real|por|de|r)$/.test(productWord)) {
+    const candidates = recipes.filter(r => normalizeFinancialText(r.name).split(' ')[0].replace(/s$/, '') === productWord);
+    if (candidates.length === 1) matches = candidates;
+  }
+  const draftName = !matches.length && isPricing && product && quantity && !/^(reais|real|por|de|r|unidades?|un)$/i.test(product[2])
+    ? product[2].replace(/s$/i, '') : undefined;
+  return { recipeId: matches[0]?.id, quantity: number(quantity?.[1]), salePrice: number(price?.[1]),
+    margin: number(margin?.[1]), totalCost: number(cost?.[1]), draftName };
+}
+
+/** An explicitly hypothetical example when the actual production cost is unknown. */
+export function pricingExample(quantity = 20, currency = 'BRL'): string {
+  const units = Number.isSafeInteger(quantity) && quantity > 0 && quantity <= 100000 ? quantity : 20;
+  const fmt = (n: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(n);
+  return `Exemplo ilustrativo para ${units} unidades: se o custo total fosse ${fmt(units * 2)}, cada unidade custaria ${fmt(2)}. Com acréscimo de 50% sobre o custo, o preço seria ${fmt(3)} por unidade. Vendendo todas, o faturamento seria ${fmt(units * 3)} e o resultado antes de outras despesas seria ${fmt(units)}. Para calcular seu preço real, informe o custo total do lote ou selecione uma receita cadastrada.`;
+}
+
+export function isExampleFollowUp(message: string): boolean {
+  return /^(me (?:de|da|dar|diz) (?:um |uma )?exemplo|(?:um )?exemplo|pode dar (?:um )?exemplo|mostre (?:um )?exemplo|quero (?:um )?exemplo)$/
+    .test(normalizeFinancialText(message));
 }
 
 export function financialSimulation(recipe: Recipe, ingredients: Ingredient[], context: FinancialContext, computed?: CalculationResult) {

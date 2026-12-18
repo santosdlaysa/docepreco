@@ -200,6 +200,19 @@ export const appHelpCatalog = {
 
 export type AppHelpTopicId = keyof typeof appHelpCatalog;
 
+const helpExamples: Partial<Record<AppHelpTopicId, string>> = {
+  recipes: 'Por exemplo, para cadastrar um brigadeiro que rende 20 unidades, abra Nova receita, escreva Brigadeiro, informe rendimento 20 e adicione as quantidades de leite condensado, chocolate e manteiga usadas no lote. Confira o custo e toque em Salvar receita.',
+  ingredients: 'Por exemplo, se você comprou 1 kg de açúcar por R$ 5, abra Cadastrar ingrediente, informe Açúcar, quantidade 1, unidade kg e valor total R$ 5. Depois toque em Salvar.',
+  sales: 'Por exemplo, para registrar 3 brigadeiros a R$ 4 cada, abra Registrar venda, selecione a receita ou Produto avulso, informe quantidade 3 e preço unitário R$ 4. Confira a data, a forma de pagamento e o total de R$ 12 antes de salvar.',
+  yield: 'Se uma receita de brigadeiro produz 20 unidades, informe 20 em Rendimento. Se o lote custou R$ 40, o custo por unidade será R$ 2.',
+  profit: 'Se uma receita custa R$ 2 por unidade e você vende 10 unidades por R$ 3 cada, o faturamento é R$ 30 e a diferença sobre o custo é R$ 10, antes de outras despesas.',
+  missingProfit: 'Se você registrar uma venda avulsa de R$ 10 sem custo, ela entra no faturamento. Para calcular o resultado de um produto, cadastre a receita com seus custos e selecione-a ao vender.',
+};
+
+export function appHelpExample(topic: AppHelpTopicId): string | undefined {
+  return helpExamples[topic];
+}
+
 export function isAppHelpTopic(value: unknown): value is AppHelpTopicId {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(appHelpCatalog, value);
 }

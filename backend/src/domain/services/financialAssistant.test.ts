@@ -1,4 +1,4 @@
-import { financialSimulation, parseFinancialQuestion } from './financialAssistant';
+import { financialSimulation, parseFinancialQuestion, pricingExample, isExampleFollowUp } from './financialAssistant';
 import { Recipe } from '../entities/Recipe';
 import { Ingredient } from '../entities/Ingredient';
 
@@ -11,6 +11,23 @@ const recipe: Recipe = { id: 'r', name: 'Geladinho de leite', yield: 10, profitM
 test('identifica receita, quantidade e preço informado', () => {
   expect(parseFinancialQuestion('Quanto cobrar por 50 unidades de Geladinho de leite? Vou vender por R$ 4,50', [recipe]))
     .toMatchObject({ recipeId: 'r', quantity: 50, salePrice: 4.5 });
+});
+
+test('entende a pergunta de preço com produto conhecido ou novo', () => {
+  expect(parseFinancialQuestion('Quanto cobra por 20 brigadeiros', []))
+    .toMatchObject({ quantity: 20, draftName: 'brigadeiro' });
+  expect(parseFinancialQuestion('Quanto cobra por 20 brigadeiros', [{ ...recipe, name: 'Brigadeiro gourmet' }]))
+    .toMatchObject({ quantity: 20, recipeId: 'r' });
+  expect(parseFinancialQuestion('Custo total R$ 40', [])).toMatchObject({ totalCost: 40, draftName: undefined });
+});
+
+test('exemplo deixa explícito que o custo é hipotético', () => {
+  expect(isExampleFollowUp('Me dar um exemplo')).toBe(true);
+  expect(isExampleFollowUp('Como cadastrar uma receita?')).toBe(false);
+  const example = pricingExample(20);
+  expect(example).toContain('Exemplo ilustrativo para 20 unidades');
+  expect(example).toContain('se o custo total fosse');
+  expect(example).toContain('60,00');
 });
 test('calcula custos, preço e lista proporcional', () => {
   const result = financialSimulation(recipe, [ingredient], { quantity: 50, salePrice: 4.5 });

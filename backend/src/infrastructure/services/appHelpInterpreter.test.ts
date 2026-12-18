@@ -27,6 +27,8 @@ test.each([
 
 test('mantém simulações financeiras e reconhece continuidade', () => {
   expect(localAppHelpIntent('Quanto custa produzir 50 unidades?')).toEqual({ kind: 'financial' });
+  expect(localAppHelpIntent('Quanto cobra por 20 brigadeiros')).toEqual({ kind: 'financial' });
+  expect(localAppHelpIntent('Como cobrar por 20 brigadeiros?')).toEqual({ kind: 'financial' });
   expect(localAppHelpIntent('E depois?', 'recipes')).toEqual({ kind: 'help', topic: 'recipes' });
 });
 

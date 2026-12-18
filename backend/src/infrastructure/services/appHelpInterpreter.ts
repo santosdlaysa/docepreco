@@ -17,9 +17,10 @@ export function localAppHelpIntent(message: string, previous?: unknown): AppHelp
   const tokens = new Set(ordered);
   if (/\b(assinatura|premium|plano master|meu plano|custa o plano)\b/.test(normalized)) return { kind: 'help', topic: 'plan' };
   const howTo = /\b(como|onde|ensina|tutorial|passo a passo|funciona|faco|posso)\b/.test(normalized);
-  const calculation = /\b(quanto|calcule|calcular|simular|simulacao|meta)\b/.test(normalized)
-    && /\b(custo|custar|custa|preco|cobrar|vender|lucro|ganhar|margem|unidades)\b/.test(normalized);
-  if (calculation && !howTo) return { kind: 'financial' };
+  const calculation = /\b(quanto|qual|calcule|calcular|simular|simulacao|meta)\b/.test(normalized)
+    && /\b(custo|custar|custa|preco|cobra|cobro|cobrar|vender|vendo|lucro|ganhar|margem|unidades|valor)\b/.test(normalized);
+  const specificPricing = /\b(como cobrar|como precificar)\b/.test(normalized) && /\d/.test(normalized);
+  if ((calculation && !howTo) || specificPricing) return { kind: 'financial' };
   const scores = (Object.keys(appHelpCatalog) as AppHelpTopicId[]).map(topic => {
     const entry = appHelpCatalog[topic];
     const score = Math.max(...entry.aliases.map(alias => {
