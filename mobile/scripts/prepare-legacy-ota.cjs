@@ -16,6 +16,7 @@ for (const file of [
   'src/presentation/components/UpdateGate.tsx',
   'src/data/api/assistantActions.ts',
   'src/presentation/components/WhatsNewModal.tsx',
+  'assets/assistant-mascot.png',
 ]) copy(file);
 const navigatorPath = path.join(target, 'src/presentation/navigation/AppNavigator.tsx');
 const navigator = fs.readFileSync(navigatorPath, 'utf8').replace(
@@ -29,7 +30,12 @@ sales = sales.replace('MainTabParamList, RootStackParamList', 'RootStackParamLis
 fs.writeFileSync(path.join(target, 'src/presentation/screens/SalesScreen.tsx'), sales);
 const homePath = path.join(target, 'src/presentation/screens/HomeScreen.tsx');
 let home = fs.readFileSync(homePath, 'utf8');
+const assistantCard = "        <AssistantEntryCard onPress={() => navigation.navigate('FinancialAssistant' as never)} />";
+home = home.replace(/^\s*<AssistantEntryCard[^\n]+\/\>\r?\n/m, '');
+assert(home.includes('        <View style={s.qaGrid}>'), 'Quick actions grid location');
+home = home.replace('        <View style={s.qaGrid}>', assistantCard + '\n\n        <View style={s.qaGrid}>');
 if (home.includes('calculateDailyProfit') && home.includes('<SalesProfitHelp')) {
+  fs.writeFileSync(homePath, home);
   console.log('Release refreshed with assistant actions; existing profit implementation preserved.');
   process.exit(0);
 }

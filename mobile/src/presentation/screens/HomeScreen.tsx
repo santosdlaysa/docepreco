@@ -424,8 +424,6 @@ export const HomeScreen: React.FC = () => {
           </View>
         )}
 
-        <AssistantEntryCard onPress={() => navigation.navigate('FinancialAssistant' as never)} />
-
         {/* ═══════ CHECK-IN DIÁRIO ═══════ */}
         <CheckinWidget />
 
@@ -625,6 +623,8 @@ export const HomeScreen: React.FC = () => {
         </TouchableOpacity>
 
         {/* ═══════ QUICK ACTIONS (2×2 grid) ═══════ */}
+        <AssistantEntryCard onPress={() => navigation.navigate('FinancialAssistant' as never)} />
+
         <View style={s.qaGrid}>
           <View style={s.qaGridRow}>
             <TouchableOpacity style={s.qaItem} onPress={() => guardAction(() => navigation.navigate('CreateIngredient'))} activeOpacity={0.7}>
