@@ -58,6 +58,18 @@ test('dúvidas e simulações continuam sendo perguntas, sem iniciar gravações
   expect(wantsAssistantAction('Cada lata tem 395g e custou 6 reais', empty)).toBe(true);
 });
 
+test('descontos e custos adicionais são revisados sem inventar seu escopo', () => {
+  const sale = prepareActionDraft({ ...empty, kind: 'sales', sales: [{ name: 'Brigadeiro', custom: false,
+    quantity: 20, price: 3, priceType: 'unit', discount: 5, date: today, paymentMethod: 'pix', clientName: null }] }, [], [recipe], today);
+  expect(sale.actions[0].payload.discount).toBe(5);
+  expect(sale.reply).toContain('55,00');
+  const draft: ActionDraft = { ...empty, kind: 'recipe', recipe: { name: 'Brigadeiro', yield: 20, markup: 50,
+    ingredients: [{ name: 'Leite condensado', quantity: 395, unit: 'g' }], additionalCosts: [{ name: 'Embalagem', value: 5, costType: null }] } };
+  expect(prepareActionDraft(draft, [ingredient], [], today).actions).toEqual([]);
+  draft.recipe!.additionalCosts![0].costType = 'recipe';
+  expect(prepareActionDraft(draft, [ingredient], [], today).actions[0].payload.additionalCosts).toEqual([{ name: 'Embalagem', value: 5, costType: 'recipe' }]);
+});
+
 test('não inventa um rascunho quando a API falha', async () => {
   const original = process.env.OPENAI_API_KEY;
   process.env.OPENAI_API_KEY = 'test';

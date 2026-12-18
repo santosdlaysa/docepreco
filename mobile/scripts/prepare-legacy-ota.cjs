@@ -15,7 +15,14 @@ for (const file of [
   'src/presentation/components/AssistantEntryCard.tsx', 'src/presentation/screens/FinancialAssistantScreen.tsx',
   'src/presentation/components/UpdateGate.tsx',
   'src/data/api/assistantActions.ts',
+  'src/presentation/components/WhatsNewModal.tsx',
 ]) copy(file);
+const navigatorPath = path.join(target, 'src/presentation/navigation/AppNavigator.tsx');
+const navigator = fs.readFileSync(navigatorPath, 'utf8').replace(
+  "onExplore={() => navigationRef.current?.navigate('Finance')}",
+  "onExplore={() => navigationRef.current?.navigate('FinancialAssistant')}",
+);
+fs.writeFileSync(navigatorPath, navigator);
 let sales = fs.readFileSync(path.join(source, 'src/presentation/screens/SalesScreen.tsx'), 'utf8');
 sales = sales.replace('MainTabParamList, RootStackParamList', 'RootStackParamList')
   .replace("useRoute<RouteProp<MainTabParamList, 'Sales'>>().params?.todayRequest", "(useRoute().params as { todayRequest?: number } | undefined)?.todayRequest");
