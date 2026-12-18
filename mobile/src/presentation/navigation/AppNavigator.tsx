@@ -788,7 +788,7 @@ export function AppNavigator() {
       <WhatsNewModal
         enabled={lgpdChecked && !needsLgpd && !demoMode && impersonatedCompany === null}
         onVisibleChange={setWhatsNewVisible}
-        onExplore={() => navigationRef.current?.navigate('Finance')}
+        onExplore={() => navigationRef.current?.navigate('FinancialAssistant')}
       />
       <SatisfactionSurveyModal
         enabled={lgpdChecked && !needsLgpd && !demoMode && impersonatedCompany === null && whatsNewVisible === false}

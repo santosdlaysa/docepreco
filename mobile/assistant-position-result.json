@@ -1,0 +1,14 @@
+[
+  {
+    "id": "01a28aa1-03f6-78b7-a0b9-6f114ab3871d",
+    "createdAt": "2026-12-18T19:28:57.846Z",
+    "group": "4e70fd48-8287-497c-8fed-408a79b1bba9",
+    "branch": "production",
+    "message": "2.14.3: assistente acima dos atalhos de cadastro, preservando vendas",
+    "runtimeVersion": "2.14.2-sales-widget",
+    "platform": "ios",
+    "manifestPermalink": "https://u.expo.dev/update/01a28aa1-03f6-78b7-a0b9-6f114ab3871d",
+    "isRollBackToEmbedded": false,
+    "gitCommitHash": "bde0efc1f2230d3fff8c8e551a5457eac9ba4d13"
+  }
+]

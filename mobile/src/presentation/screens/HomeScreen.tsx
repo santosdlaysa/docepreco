@@ -1,3 +1,4 @@
+import { AssistantEntryCard } from '../components/AssistantEntryCard';
 import { colors } from '../theme/colors';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
@@ -25,9 +26,14 @@ import { useAuth } from '../../context/AuthContext';
 import { authApi } from '../../data/api/authApi';
 import { statsApi, AppStats } from '../../data/api/statsApi';
 import { saleApi } from '../../data/api/saleApi';
+import { recipeApi } from '../../data/api/recipeApi';
+import { expenseApi } from '../../data/api/expenseApi';
+import { calculateDailyProfit, type ProfitSummary } from '../../domain/services/dailyProfit';
+import { localSalesDate, salesOnDate, sumSaleRevenue } from '../../domain/services/todaySales';
+import { SalesProfitHelp } from '../components/SalesProfitHelp';
 import { Sale } from '../../domain/entities/Sale';
 import { isDemoMode } from '../../data/demo/demoMode';
-import { demoStatsApi, demoSaleApi, demoStoreApi } from '../../data/demo/demoApi';
+import { demoStatsApi, demoSaleApi, demoStoreApi, demoRecipeApi, demoExpenseApi } from '../../data/demo/demoApi';
 import { storeApi } from '../../data/api/storeApi';
 import { getMissingStoreItems } from '../utils/storeSetup';
 import { usePremium } from '../context/PremiumContext';
@@ -280,11 +286,28 @@ export const HomeScreen: React.FC = () => {
     return () => clearInterval(interval);
   }, [totalSlides]);
 
-  const today = new Date().toISOString().split('T')[0];
-
-  const todaySales = useMemo(() => allSales.filter(s => s.saleDate === today), [allSales, today]);
-  const todayRevenue = useMemo(() => todaySales.reduce((sum, s) => sum + s.totalRevenue, 0), [todaySales]);
-  const todayProfit = useMemo(() => Math.round(todayRevenue * 0.58), [todayRevenue]);
+  const today = localSalesDate();
+  const todaySales = useMemo(() => salesOnDate(allSales, today), [allSales, today]);
+  const todayRevenue = useMemo(() => sumSaleRevenue(todaySales), [todaySales]);
+  const [todayProfit, setTodayProfit] = useState<ProfitSummary | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setTodayProfit(null);
+    const recipes = isDemoMode() ? demoRecipeApi : recipeApi;
+    const expenses = isDemoMode() ? demoExpenseApi : expenseApi;
+    const ids = [...new Set(todaySales.map(s => s.recipeId).filter((id): id is string => !!id))];
+    void Promise.all([
+      expenses.getAll(today.slice(0, 7)),
+      Promise.all(ids.map(async id => {
+        try { return [id, (await recipes.calculate(id)).costPerUnit] as const; }
+        catch { return null; }
+      })),
+    ]).then(([dailyExpenses, entries]) => {
+      const costs = Object.fromEntries(entries.filter((entry): entry is readonly [string, number] => entry !== null));
+      if (!cancelled) setTodayProfit(calculateDailyProfit(todaySales, dailyExpenses, costs, today));
+    }).catch(() => { if (!cancelled) setTodayProfit(null); });
+    return () => { cancelled = true; };
+  }, [todaySales, today]);
 
   const weeklyData = useMemo(() => {
     const days: number[] = [];
@@ -548,8 +571,8 @@ export const HomeScreen: React.FC = () => {
 
             <View style={s.heroFooter}>
               <View style={s.heroFooterItem}>
-                <Text style={s.heroFooterLbl}>Lucro estimado hoje</Text>
-                <Text style={s.heroFooterVal}>{formatCurrency(todayProfit)}</Text>
+                <Text style={s.heroFooterLbl}>{todayProfit?.missingCostCount ? 'Lucro parcial hoje' : 'Lucro estimado hoje'}</Text>
+                <Text style={s.heroFooterVal}>{todayProfit?.amount == null ? 'Indisponível' : formatCurrency(todayProfit.amount)}</Text>
               </View>
               <View style={s.heroFooterDivider} />
               <View style={s.heroFooterItem}>
@@ -557,6 +580,7 @@ export const HomeScreen: React.FC = () => {
                 <Text style={s.heroFooterVal}>{formatCurrency(stats?.monthlyRevenue ?? 0)}</Text>
               </View>
             </View>
+          <SalesProfitHelp summary={todayProfit} onHero />
           </LinearGradient>
         </View>
 
@@ -591,12 +615,9 @@ export const HomeScreen: React.FC = () => {
 
         <View style={s.adWrap}><AdBanner /></View>
 
-        <TouchableOpacity style={s.guideBanner} onPress={() => navigation.navigate('FinancialAssistant' as never)}>
-          <Ionicons name="chatbubbles-outline" size={24} color={PINK} />
-          <Text style={[s.qaLabel, { flex: 1 }]}>Assistente financeiro · Pergunte sobre custos e preços</Text>
-        </TouchableOpacity>
-
         {/* ═══════ QUICK ACTIONS (2×2 grid) ═══════ */}
+        <AssistantEntryCard onPress={() => navigation.navigate('FinancialAssistant' as never)} />
+
         <View style={s.qaGrid}>
           <View style={s.qaGridRow}>
             <TouchableOpacity style={s.qaItem} onPress={() => guardAction(() => navigation.navigate('CreateIngredient'))} activeOpacity={0.7}>

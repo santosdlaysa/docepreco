@@ -1,0 +1,14 @@
+[
+  {
+    "id": "01a289e2-2523-7ae0-a808-16b3192a14ff",
+    "createdAt": "2026-12-18T16:00:28.963Z",
+    "group": "6fd86f4d-3407-4d85-bea9-2bb64c871b19",
+    "branch": "production",
+    "message": "2.14.3: modal, lucro parcial e cadastros pela IA integrados",
+    "runtimeVersion": "2.14.2-sales-widget",
+    "platform": "ios",
+    "manifestPermalink": "https://u.expo.dev/update/01a289e2-2523-7ae0-a808-16b3192a14ff",
+    "isRollBackToEmbedded": false,
+    "gitCommitHash": "bde0efc1f2230d3fff8c8e551a5457eac9ba4d13"
+  }
+]

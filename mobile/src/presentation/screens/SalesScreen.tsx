@@ -7,23 +7,29 @@ import {
   SectionList,
   TouchableOpacity,
   RefreshControl,
+  TextInput,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { MainTabParamList, RootStackParamList } from '../navigation/types';
+import { RootStackParamList } from '../navigation/types';
 import { Sale } from '../../domain/entities/Sale';
 import { saleApi } from '../../data/api/saleApi';
+import { recipeApi } from '../../data/api/recipeApi';
+import { expenseApi } from '../../data/api/expenseApi';
+import { calculatePeriodProfit, type ProfitSummary } from '../../domain/services/dailyProfit';
+import { SalesProfitHelp } from '../components/SalesProfitHelp';
 import { isDemoMode } from '../../data/demo/demoMode';
-import { demoSaleApi } from '../../data/demo/demoApi';
+import { demoSaleApi, demoRecipeApi, demoExpenseApi } from '../../data/demo/demoApi';
 import { useToast } from '../context/ToastContext';
 import { useTranslation } from 'react-i18next';
 import { useDemoGuard } from '../hooks/useDemoGuard';
 import { Skeleton } from '../components/Skeleton';
 import { useCurrencyFormat } from '../hooks/useCurrencyFormat';
 import { localSalesDate, salesOnDate, sumSaleRevenue } from '../../domain/services/todaySales';
+import { parseSalesDate, salesInRange } from '../../domain/services/salesDateRange';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -50,7 +56,7 @@ type Section = { date: string; label: string; data: Sale[]; total: number };
 export const SalesScreen: React.FC = () => {
   const { formatCurrency: fmtCurrency } = useCurrencyFormat();
   const navigation = useNavigation<NavigationProp>();
-  const todayRequest = useRoute<RouteProp<MainTabParamList, 'Sales'>>().params?.todayRequest;
+  const todayRequest = (useRoute().params as { todayRequest?: number } | undefined)?.todayRequest;
   const { t } = useTranslation();
   const { showToast } = useToast();
   const { guardAction, DemoGuardModal } = useDemoGuard();
@@ -59,7 +65,21 @@ export const SalesScreen: React.FC = () => {
   const [sales, setSales] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [period, setPeriod] = useState<'today' | 'all' | 'week' | 'month'>(todayRequest ? 'today' : 'all');
+  const [period, setPeriod] = useState<'today' | 'all' | 'week' | 'month' | 'custom'>(todayRequest ? 'today' : 'all');
+  const [rangeStart, setRangeStart] = useState('');
+  const [rangeEnd, setRangeEnd] = useState('');
+  const [range, setRange] = useState<{ start: string; end: string } | null>(null);
+  const [rangeError, setRangeError] = useState('');
+  const applyRange = () => {
+    const start = parseSalesDate(rangeStart);
+    const end = rangeEnd.trim() ? parseSalesDate(rangeEnd) : start;
+    if (!start || !end || end < start) {
+      setRangeError('Informe datas válidas e uma data final igual ou posterior à inicial.');
+      return;
+    }
+    setRangeError('');
+    setRange({ start, end });
+  };
   const loadRequest = useRef(0);
   useEffect(() => { if (todayRequest) setPeriod('today'); }, [todayRequest]);
 
@@ -91,7 +111,7 @@ export const SalesScreen: React.FC = () => {
   const loadSales = useCallback(async () => {
     const request = ++loadRequest.current;
     try {
-      const data = await api.getAll(period === 'all' ? undefined : period === 'today' ? 'week' : period);
+      const data = await api.getAll(period === 'all' || period === 'custom' ? undefined : period === 'today' ? 'week' : period);
       if (request === loadRequest.current) setSales(data);
     } catch {
       if (request === loadRequest.current) showToast('Erro ao carregar vendas', 'error');
@@ -131,10 +151,33 @@ export const SalesScreen: React.FC = () => {
     });
   };
 
-  const visibleSales = period === 'today' ? salesOnDate(sales, localSalesDate()) : sales;
+  const visibleSales = period === 'today' ? salesOnDate(sales, localSalesDate())
+    : period === 'custom' ? (range ? salesInRange(sales, range.start, range.end) : []) : sales;
   const totalRevenue = sumSaleRevenue(visibleSales);
   const totalUnits = visibleSales.reduce((sum, s) => sum + s.quantitySold, 0);
   const sections = groupByDate(visibleSales);
+  const start = period === 'today' ? localSalesDate() : period === 'custom' ? range?.start : undefined;
+  const end = period === 'today' ? start : period === 'custom' ? range?.end : undefined;
+  const [profit, setProfit] = useState<ProfitSummary | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setProfit(null);
+    if (!start || !end) return;
+    const recipes = isDemoMode() ? demoRecipeApi : recipeApi;
+    const expenses = isDemoMode() ? demoExpenseApi : expenseApi;
+    const ids = [...new Set(sales.filter(s => s.saleDate >= start && s.saleDate <= end).map(s => s.recipeId).filter((id): id is string => !!id))];
+    void Promise.all([
+      expenses.getAll(),
+      Promise.all(ids.map(async id => {
+        try { return [id, (await recipes.calculate(id)).costPerUnit] as const; }
+        catch { return null; }
+      })),
+    ]).then(([items, entries]) => {
+      const costs = Object.fromEntries(entries.filter((entry): entry is readonly [string, number] => entry !== null));
+      if (!cancelled) setProfit(calculatePeriodProfit(sales, items, costs, start, end));
+    }).catch(() => { if (!cancelled) setProfit(null); });
+    return () => { cancelled = true; };
+  }, [sales, start, end]);
 
   /* ─── Loading skeleton ─── */
   if (loading) {
@@ -189,8 +232,34 @@ export const SalesScreen: React.FC = () => {
                   <Text style={st.heroStatN}>{fmtCurrency(totalRevenue)}</Text>
                   <Text style={st.heroStatT}>faturamento</Text>
                 </View>
+                {start && end && (
+                  <View style={st.heroStat}>
+                    <Text style={st.heroStatN} numberOfLines={1} adjustsFontSizeToFit>{profit?.amount == null ? '—' : fmtCurrency(profit.amount)}</Text>
+                    <Text style={st.heroStatT}>{profit?.missingCostCount ? 'lucro parcial' : start === end ? 'lucro estimado do dia' : 'lucro estimado do período'}</Text>
+                  </View>
+                )}
               </View>
             </LinearGradient>
+            <SalesProfitHelp summary={profit} />
+
+            <TouchableOpacity
+              style={[st.dateFilterButton, period === 'custom' && st.dateFilterButtonOn]}
+              onPress={() => setPeriod(period === 'custom' ? 'all' : 'custom')}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: period === 'custom' }}
+            >
+              <Ionicons name="calendar-outline" size={20} color={PINK} />
+              <Text style={st.rangeLabel}>Filtrar vendas por data</Text>
+              <Ionicons name={period === 'custom' ? 'chevron-up' : 'chevron-down'} size={18} color={PINK} />
+            </TouchableOpacity>
+            {period === 'custom' && (
+              <View style={st.rangeBox}>
+                <TextInput accessibilityLabel="Data inicial" style={st.rangeInput} value={rangeStart} onChangeText={setRangeStart} placeholder="Data inicial (dd/mm/aaaa)" placeholderTextColor={INK3} keyboardType="numbers-and-punctuation" />
+                <TextInput accessibilityLabel="Data final opcional" style={st.rangeInput} value={rangeEnd} onChangeText={setRangeEnd} placeholder="Data final (opcional)" placeholderTextColor={INK3} keyboardType="numbers-and-punctuation" />
+                {rangeError ? <Text style={st.rangeError}>{rangeError}</Text> : null}
+                <TouchableOpacity style={st.rangeButton} onPress={applyRange}><Text style={st.segTextOn}>Aplicar filtro</Text></TouchableOpacity>
+              </View>
+            )}
 
             {/* ── Segmented filter ── */}
             <View style={st.seg}>
@@ -227,6 +296,7 @@ export const SalesScreen: React.FC = () => {
                   {item.quantitySold} un × {fmtCurrency(item.salePrice)}
                   {item.paymentMethod ? ` · ${PAYMENT_LABEL[item.paymentMethod] || item.paymentMethod}` : ''}
                 </Text>
+                {!item.recipeId && <Text style={st.gtS}>Venda avulsa · entra no faturamento, sem lucro calculado</Text>}
                 {item.orderId ? (
                   <View style={st.orderBadge}>
                     <Ionicons name="calendar-outline" size={11} color="#B04A85" />
@@ -302,6 +372,13 @@ const st = StyleSheet.create({
   segOptOn: { backgroundColor: '#fff', ...SHADOW },
   segText: { fontSize: 12.5, fontWeight: '700', color: INK2 },
   segTextOn: { color: PINK },
+  dateFilterButton: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: LINE, borderRadius: 12, padding: 12, marginBottom: 10 },
+  dateFilterButtonOn: { backgroundColor: colors.pinkBg2, borderColor: PINK },
+  rangeBox: { gap: 8, marginBottom: 12 },
+  rangeLabel: { flex: 1, fontWeight: '700', color: INK },
+  rangeInput: { borderWidth: 1, borderColor: LINE, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: INK },
+  rangeError: { color: '#B42318', fontSize: 12 },
+  rangeButton: { alignItems: 'center', padding: 10, backgroundColor: colors.pinkBg2, borderRadius: 10 },
 
   /* section header */
   secHead: {
