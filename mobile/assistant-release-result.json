@@ -1,0 +1,26 @@
+[
+  {
+    "id": "01a289e2-1f36-75ac-b182-37df67d2bde1",
+    "createdAt": "2026-12-18T16:00:27.446Z",
+    "group": "00fb3820-fff6-40c1-8fcb-a7fa2e0e5022",
+    "branch": "production",
+    "message": "2.14.2: modal, lucro parcial e cadastros pela IA integrados",
+    "runtimeVersion": "2.14.2",
+    "platform": "android",
+    "manifestPermalink": "https://u.expo.dev/update/01a289e2-1f36-75ac-b182-37df67d2bde1",
+    "isRollBackToEmbedded": false,
+    "gitCommitHash": "324864adaf901c3efdf0cc72ce5041d9fe0d48ec"
+  },
+  {
+    "id": "01a289e2-1f36-7dd9-962f-0fd2f0e1420a",
+    "createdAt": "2026-12-18T16:00:27.446Z",
+    "group": "00fb3820-fff6-40c1-8fcb-a7fa2e0e5022",
+    "branch": "production",
+    "message": "2.14.2: modal, lucro parcial e cadastros pela IA integrados",
+    "runtimeVersion": "2.14.2",
+    "platform": "ios",
+    "manifestPermalink": "https://u.expo.dev/update/01a289e2-1f36-7dd9-962f-0fd2f0e1420a",
+    "isRollBackToEmbedded": false,
+    "gitCommitHash": "324864adaf901c3efdf0cc72ce5041d9fe0d48ec"
+  }
+]

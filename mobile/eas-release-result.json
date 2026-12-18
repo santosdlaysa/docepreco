@@ -1,0 +1,26 @@
+[
+  {
+    "id": "01a289d1-b99c-7c82-a1b3-6208719447c4",
+    "createdAt": "2026-12-18T15:42:32.860Z",
+    "group": "d4f94df5-29b0-43d3-a491-b962aa105ebf",
+    "branch": "production",
+    "message": "2.14.2 build 53: corrige inicio e inclui lucro parcial e assistente",
+    "runtimeVersion": "2.14.2",
+    "platform": "android",
+    "manifestPermalink": "https://u.expo.dev/update/01a289d1-b99c-7c82-a1b3-6208719447c4",
+    "isRollBackToEmbedded": false,
+    "gitCommitHash": "324864adaf901c3efdf0cc72ce5041d9fe0d48ec"
+  },
+  {
+    "id": "01a289d1-b99c-7905-8e0a-e8da72ac607d",
+    "createdAt": "2026-12-18T15:42:32.860Z",
+    "group": "d4f94df5-29b0-43d3-a491-b962aa105ebf",
+    "branch": "production",
+    "message": "2.14.2 build 53: corrige inicio e inclui lucro parcial e assistente",
+    "runtimeVersion": "2.14.2",
+    "platform": "ios",
+    "manifestPermalink": "https://u.expo.dev/update/01a289d1-b99c-7905-8e0a-e8da72ac607d",
+    "isRollBackToEmbedded": false,
+    "gitCommitHash": "324864adaf901c3efdf0cc72ce5041d9fe0d48ec"
+  }
+]

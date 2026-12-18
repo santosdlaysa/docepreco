@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 
 // Troque a chave quando houver um novo conjunto de novidades a apresentar.
-const STORAGE_KEY = '@docepreco_whats_new_purchases_2026_09';
+const STORAGE_KEY = '@docepreco_whats_new_ai_assistant_2026_12';
 
 interface Props {
   enabled: boolean;
@@ -21,30 +21,23 @@ const NEWS: Array<{
   background: string;
 }> = [
   {
-    icon: 'document-text-outline',
-    title: 'Notas de compra',
-    description: 'Registre fornecedor, itens, pagamento, desconto e frete em um só lugar.',
-    color: colors.purple,
-    background: colors.purpleBg,
-  },
-  {
-    icon: 'cube-outline',
-    title: 'Estoque automático',
-    description: 'Cada ingrediente da compra entra no estoque assim que a nota é salva.',
-    color: colors.blue,
-    background: '#E9F6FF',
-  },
-  {
-    icon: 'pricetag-outline',
-    title: 'Precificação atualizada',
-    description: 'Use os preços da compra para atualizar custos e manter suas receitas lucrativas.',
+    icon: 'create-outline',
+    title: 'Ajuda com cadastros',
+    description: 'Pergunte como cadastrar receitas, ingredientes e vendas no aplicativo.',
     color: colors.primary,
     background: colors.pinkBg3,
   },
   {
-    icon: 'stats-chart-outline',
-    title: 'Novo fluxo financeiro',
-    description: 'Veja compras pagas, despesas e o saldo estimado sem duplicar custos no DRE.',
+    icon: 'help-circle-outline',
+    title: 'Dúvidas sobre o sistema',
+    description: 'Descubra onde encontrar funções e como usar os recursos do DocePreço.',
+    color: colors.blue,
+    background: '#E9F6FF',
+  },
+  {
+    icon: 'calculator-outline',
+    title: 'Custos e preços',
+    description: 'Peça ajuda para calcular custos, pensar em preços e simular lucro.',
     color: colors.green,
     background: '#E8F7EE',
   },
@@ -94,9 +87,9 @@ export const WhatsNewModal: React.FC<Props> = ({ enabled, onExplore, onVisibleCh
             <TouchableOpacity onPress={close} style={s.close} hitSlop={10}>
               <Ionicons name="close" size={22} color="rgba(255,255,255,.9)" />
             </TouchableOpacity>
-            <Text style={s.eyebrow}>NOVIDADES NO DOCE PREÇO</Text>
-            <Text style={s.title}>Suas compras agora trabalham por você</Text>
-            <Text style={s.subtitle}>Mais controle do dinheiro, do estoque e do preço de cada receita.</Text>
+            <Text style={s.eyebrow}>NOVIDADE NO DOCEPREÇO</Text>
+            <Text style={s.title}>Conheça seu assistente de IA</Text>
+            <Text style={s.subtitle}>Uma conversa para ajudar você a usar o app e cuidar melhor do seu negócio.</Text>
           </View>
 
           <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
@@ -113,11 +106,11 @@ export const WhatsNewModal: React.FC<Props> = ({ enabled, onExplore, onVisibleCh
             ))}
 
             <TouchableOpacity style={s.primaryButton} onPress={explore} activeOpacity={0.85}>
-              <Text style={s.primaryText}>Conhecer no Financeiro</Text>
+              <Text style={s.primaryText}>Conversar com o assistente</Text>
               <Ionicons name="arrow-forward" size={18} color="#fff" />
             </TouchableOpacity>
             <TouchableOpacity style={s.laterButton} onPress={close} activeOpacity={0.7}>
-              <Text style={s.laterText}>Ver depois</Text>
+              <Text style={s.laterText}>Agora não</Text>
             </TouchableOpacity>
           </ScrollView>
         </Pressable>
@@ -129,7 +122,7 @@ export const WhatsNewModal: React.FC<Props> = ({ enabled, onExplore, onVisibleCh
 const s = StyleSheet.create({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(45,27,38,.62)' },
   card: { width: '100%', maxWidth: 410, maxHeight: '90%', borderRadius: 26, overflow: 'hidden', backgroundColor: colors.surface, elevation: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: .22, shadowRadius: 24 },
-  hero: { backgroundColor: colors.purple, paddingHorizontal: 22, paddingTop: 22, paddingBottom: 20 },
+  hero: { backgroundColor: colors.primaryDark, paddingHorizontal: 22, paddingTop: 22, paddingBottom: 20 },
   sparkle: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,.18)', marginBottom: 14 },
   close: { position: 'absolute', top: 17, right: 17, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { color: 'rgba(255,255,255,.72)', fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1 },

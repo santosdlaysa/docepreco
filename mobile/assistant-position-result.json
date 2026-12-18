@@ -1,0 +1,26 @@
+[
+  {
+    "id": "01a28aa1-0896-79ae-b9fb-4a29676bbcca",
+    "createdAt": "2026-12-18T19:28:59.030Z",
+    "group": "c74ce73a-67f4-4201-aeba-5033c69ea88e",
+    "branch": "production",
+    "message": "2.14.2: assistente acima dos atalhos de cadastro, preservando vendas",
+    "runtimeVersion": "2.14.2",
+    "platform": "android",
+    "manifestPermalink": "https://u.expo.dev/update/01a28aa1-0896-79ae-b9fb-4a29676bbcca",
+    "isRollBackToEmbedded": false,
+    "gitCommitHash": "324864adaf901c3efdf0cc72ce5041d9fe0d48ec"
+  },
+  {
+    "id": "01a28aa1-0896-7cf4-9f91-c32d266964f0",
+    "createdAt": "2026-12-18T19:28:59.030Z",
+    "group": "c74ce73a-67f4-4201-aeba-5033c69ea88e",
+    "branch": "production",
+    "message": "2.14.2: assistente acima dos atalhos de cadastro, preservando vendas",
+    "runtimeVersion": "2.14.2",
+    "platform": "ios",
+    "manifestPermalink": "https://u.expo.dev/update/01a28aa1-0896-7cf4-9f91-c32d266964f0",
+    "isRollBackToEmbedded": false,
+    "gitCommitHash": "324864adaf901c3efdf0cc72ce5041d9fe0d48ec"
+  }
+]
