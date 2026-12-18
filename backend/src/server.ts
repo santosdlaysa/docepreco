@@ -217,6 +217,7 @@ app.use((req, res, next) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/conversion-events', authMiddleware, conversionRoutes);
 app.use('/api/recipes', authMiddleware, recipeRoutes);
+app.get('/api/financial-assistant/capabilities', (_req, res) => res.json({ success: true, data: { actionDrafts: 1 } }));
 app.use('/api/financial-assistant', authMiddleware, financialAssistantRoutes);
 app.use('/api/ingredients', authMiddleware, ingredientRoutes);
 app.use('/api/sales', authMiddleware, saleRoutes);

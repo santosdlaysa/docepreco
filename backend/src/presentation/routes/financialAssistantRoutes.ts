@@ -10,6 +10,7 @@ import { interpretAppHelp } from '../../infrastructure/services/appHelpInterpret
 import { interpretFinancialQuestion, suggestIngredients } from '../../infrastructure/services/financialQuestionInterpreter';
 import { CalculateRecipeUseCase } from '../../application/use-cases/calculation/CalculateRecipeUseCase';
 import { answerDocePrecoQuestion, asksForInternals, recentConversation } from '../../infrastructure/services/docePrecoConversation';
+import { interpretAssistantAction, prepareActionDraft, wantsAssistantAction } from '../../infrastructure/services/assistantActions';
 
 const router = Router();
 const recipes = new PostgresRecipeRepository();
@@ -38,6 +39,25 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
     const userId = req.userId!;
     const raw = req.body?.context ?? {};
     const currency = typeof req.body?.currency === 'string' && /^[A-Z]{3}$/.test(req.body.currency) ? req.body.currency : 'BRL';
+    if (normalizeFinancialText(message).match(/^(cancelar|cancela|esqueca|deixa pra la)$/)) {
+      res.json({ success: true, data: { context: {}, reply: 'Rascunho descartado. Nenhum cadastro foi salvo.' } }); return;
+    }
+    if (!asksForInternals(message) && wantsAssistantAction(message, raw.actionDraft)) {
+      const localDate = typeof req.body?.localDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.localDate)
+        ? req.body.localDate : new Date().toISOString().slice(0, 10);
+      const [owned, all, inactive] = await Promise.all([ingredients.findAll(userId), recipes.findAll(userId), getInactiveRecipeIds(userId)]);
+      const available = all.filter(r => !inactive.has(r.id));
+      const draft = await interpretAssistantAction(message, history, raw.actionDraft, localDate,
+        { ingredients: owned.slice(0, 200).map(i => i.name), recipes: available.slice(0, 200).map(r => r.name) });
+      if (!draft) {
+        res.json({ success: true, data: { context: { actionDraft: raw.actionDraft },
+          reply: 'Não consegui preparar o cadastro agora. Nada foi salvo. Tente novamente ou use o cadastro pelo menu.' } }); return;
+      }
+      if (draft.kind !== 'none') {
+        const preparation = prepareActionDraft(draft, owned, available, localDate, currency);
+        res.json({ success: true, data: { context: { actionDraft: draft }, reply: preparation.reply, actions: preparation.actions } }); return;
+      }
+    }
     if (isExampleFollowUp(message) && (raw.helpTopic === 'pricing' || raw.recipeId || raw.draftName || raw.quantity)) {
       const quantity = Number.isSafeInteger(raw.quantity) && raw.quantity > 0 && raw.quantity <= 100000 ? raw.quantity : 20;
       const context = {

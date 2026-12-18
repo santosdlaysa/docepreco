@@ -1,6 +1,7 @@
 import express from 'express';
 import request from 'supertest';
 import { PostgresRecipeRepository } from '../../infrastructure/repositories/PostgresRecipeRepository';
+import { PostgresIngredientRepository } from '../../infrastructure/repositories/PostgresIngredientRepository';
 import { getInactiveRecipeIds } from '../../domain/services/recipeAccess';
 import router from './financialAssistantRoutes';
 
@@ -8,7 +9,7 @@ jest.mock('../../infrastructure/repositories/PostgresRecipeRepository', () => ({
   PostgresRecipeRepository: jest.fn().mockImplementation(() => ({ findAll: jest.fn() })),
 }));
 jest.mock('../../infrastructure/repositories/PostgresIngredientRepository', () => ({
-  PostgresIngredientRepository: jest.fn().mockImplementation(() => ({})),
+  PostgresIngredientRepository: jest.fn().mockImplementation(() => ({ findAll: jest.fn() })),
 }));
 jest.mock('../../domain/services/recipeAccess', () => ({ getInactiveRecipeIds: jest.fn() }));
 
@@ -21,6 +22,7 @@ beforeEach(() => {
   delete process.env.OPENAI_API_KEY;
   (getInactiveRecipeIds as jest.Mock).mockResolvedValue(new Set());
   (PostgresRecipeRepository as jest.Mock).mock.results[0].value.findAll.mockResolvedValue([]);
+  (PostgresIngredientRepository as jest.Mock).mock.results[0].value.findAll.mockResolvedValue([]);
 });
 afterAll(() => {
   if (originalKey === undefined) delete process.env.OPENAI_API_KEY;
@@ -77,4 +79,28 @@ test('mantém orientação local quando a IA está indisponível', async () => {
     fetchMock.mockRestore();
     delete process.env.OPENAI_API_KEY;
   }
+});
+
+test('prepara ingredientes e continua rascunho sem executar gravações', async () => {
+  process.env.OPENAI_API_KEY = 'test-key';
+  const draft = { kind: 'ingredients', sales: [], recipe: null, purchases: [
+    { name: 'Trigo', packageCount: 1, quantityPerPackage: 1, unit: 'kg', price: 7, priceType: 'total' },
+    { name: 'Leite condensado', packageCount: 2, quantityPerPackage: null, unit: null, price: null, priceType: null },
+  ] };
+  const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: true,
+    json: async () => ({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(draft) }] }] }),
+  } as Response);
+  try {
+    const first = await request(app).post('/').send({ message: 'Comprei 1 kg de trigo por 7 reais e 2 latas de leite condensado', localDate: '2026-12-18' });
+    expect(first.status).toBe(200);
+    expect(first.body.data.actions).toEqual([]);
+    expect(first.body.data.reply).toContain('Leite condensado: informe');
+    draft.purchases[1] = { ...draft.purchases[1], quantityPerPackage: 395, unit: 'g', price: 6, priceType: 'package' };
+    const next = await request(app).post('/').send({ message: 'Cada lata tem 395g e custou 6 reais', context: first.body.data.context, localDate: '2026-12-18' });
+    expect(next.body.data.actions).toHaveLength(2);
+    expect(next.body.data.actions[1].payload).toMatchObject({ purchaseQuantity: 790, purchasePrice: 12 });
+    const payload = JSON.parse((fetchMock.mock.calls[1][1] as RequestInit).body as string);
+    expect(JSON.parse(payload.input).previousDraft.purchases).toHaveLength(2);
+    expect(fetchMock.mock.calls.every(call => call[0] === 'https://api.openai.com/v1/responses')).toBe(true);
+  } finally { fetchMock.mockRestore(); delete process.env.OPENAI_API_KEY; }
 });
