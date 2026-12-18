@@ -88,3 +88,17 @@ it('rejects invalid drill-down filters before querying the database', async () =
   expect(res.status.mock.calls).toEqual([[400], [400]]);
   expect(query).not.toHaveBeenCalled();
 });
+
+it('returns the 30-day daily series of signups and sales for the dashboard charts', async () => {
+  const daily = [{ date: '2026-12-18', signups: 3, sales: 12, salesRevenue: 480.5 }];
+  query.mockImplementation((sql: string) => Promise.resolve({ rows: sql.includes('generate_series') ? daily : [{}] }));
+  const res = { json: jest.fn() };
+  await controller.getStats({} as Request, res as unknown as Response);
+
+  const dailySql = query.mock.calls.map(([sql]) => sql as string).find(sql => sql.includes('generate_series'))!;
+  expect(dailySql).toContain("(NOW() AT TIME ZONE 'America/Manaus')::date");
+  expect(dailySql).toContain('- 29');
+  expect(dailySql).toContain('LEFT JOIN signups');
+  expect(dailySql).toContain('LEFT JOIN daily_sales');
+  expect(res.json.mock.calls[0][0].data.daily).toEqual(daily);
+});

@@ -803,6 +803,62 @@ function WhatsAppModal({ userId, phone, contactName, onClose, toast }: { userId:
   );
 }
 
+/**
+ * Modal completo do usuário (o mesmo da página Usuários), com WhatsApp e chat.
+ * Usado em outras telas do painel, como a Dashboard.
+ */
+export function UserActionsModal({ userId, onClose, toast, onImpersonate, onUserUpdated }: {
+  userId: string;
+  onClose: () => void;
+  toast: ToastFn;
+  onImpersonate?: (userId: string) => void;
+  onUserUpdated?: (user: AdminUserDetail) => void;
+}) {
+  const [detailOpen, setDetailOpen] = useState(true);
+  const [whatsApp, setWhatsApp] = useState<{ userId: string; phone: string; name: string } | null>(null);
+  const [chatUser, setChatUser] = useState<{ id: string; name: string; email: string } | null>(null);
+
+  // Só avisa quem abriu quando não sobrar nenhum modal aberto (o chat abre após fechar o detalhe).
+  useEffect(() => {
+    if (!detailOpen && !whatsApp && !chatUser) onClose();
+  }, [detailOpen, whatsApp, chatUser, onClose]);
+
+  return (
+    <>
+      {detailOpen && (
+        <UserModal
+          userId={userId}
+          onClose={() => setDetailOpen(false)}
+          toast={toast}
+          onImpersonate={onImpersonate}
+          onWhatsApp={(id, phone, name) => setWhatsApp({ userId: id, phone, name })}
+          onChat={(id, name, email) => setChatUser({ id, name, email })}
+          onUserUpdated={onUserUpdated}
+        />
+      )}
+      {whatsApp && (
+        <WhatsAppModal
+          key={whatsApp.userId}
+          userId={whatsApp.userId}
+          phone={whatsApp.phone}
+          contactName={whatsApp.name}
+          onClose={() => setWhatsApp(null)}
+          toast={toast}
+        />
+      )}
+      {chatUser && (
+        <UserChatModal
+          userId={chatUser.id}
+          userName={chatUser.name}
+          userEmail={chatUser.email}
+          onClose={() => setChatUser(null)}
+          onError={toast.error}
+        />
+      )}
+    </>
+  );
+}
+
 export function UsersPage({ toast, onImpersonate }: Props) {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [total, setTotal] = useState(0);

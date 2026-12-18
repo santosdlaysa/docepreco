@@ -115,6 +115,19 @@ export interface Stats {
   topByActivity: TopActivityUser[];
   premiumSubscribers: PremiumSubscriber[];
   recentUsers: RecentUser[];
+  iosUsers?: number;
+  androidUsers?: number;
+  webUsers?: number;
+  unknownPlatformUsers?: number;
+  /** Últimos 30 dias (calendário de Manaus); ausente em backends antigos. */
+  daily?: StatsDailyPoint[];
+}
+
+export interface StatsDailyPoint {
+  date: string;
+  signups: number;
+  sales: number;
+  salesRevenue: number;
 }
 
 export interface SubscriptionOverview {

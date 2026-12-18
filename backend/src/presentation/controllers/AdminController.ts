@@ -164,7 +164,7 @@ export class AdminController {
 
   async getStats(req: Request, res: Response): Promise<void> {
     try {
-      const [statsRes, topRevenueRes, topActivityRes, premiumSubsRes, recentUsersRes] = await Promise.all([
+      const [statsRes, topRevenueRes, topActivityRes, premiumSubsRes, recentUsersRes, dailyRes] = await Promise.all([
         pool.query(`
           SELECT
             (SELECT COUNT(*)::int FROM users)                                                        AS "totalUsers",
@@ -231,6 +231,34 @@ export class AdminController {
           ORDER BY u.created_at DESC
           LIMIT 10
         `),
+        // Série diária dos últimos 30 dias (calendário de Manaus, como os contadores acima):
+        // cadastros e vendas registradas pelas confeiteiras. Dias sem movimento vêm zerados.
+        pool.query(`
+          WITH today AS (SELECT (NOW() AT TIME ZONE '${ADMIN_REGISTRATION_TIME_ZONE}')::date AS d),
+          days AS (
+            SELECT generate_series((SELECT d FROM today) - 29, (SELECT d FROM today), INTERVAL '1 day')::date AS day
+          ),
+          signups AS (
+            SELECT (created_at::timestamptz AT TIME ZONE '${ADMIN_REGISTRATION_TIME_ZONE}')::date AS day, COUNT(*)::int AS n
+            FROM users
+            WHERE created_at >= ${registrationPeriodStart.today} - INTERVAL '29 days'
+            GROUP BY 1
+          ),
+          daily_sales AS (
+            SELECT sale_date AS day, COUNT(*)::int AS n, COALESCE(SUM(total_revenue), 0)::float AS revenue
+            FROM sales
+            WHERE sale_date >= (SELECT d FROM today) - 29
+            GROUP BY 1
+          )
+          SELECT to_char(days.day, 'YYYY-MM-DD') AS "date",
+                 COALESCE(signups.n, 0)          AS "signups",
+                 COALESCE(daily_sales.n, 0)      AS "sales",
+                 COALESCE(daily_sales.revenue, 0) AS "salesRevenue"
+          FROM days
+          LEFT JOIN signups ON signups.day = days.day
+          LEFT JOIN daily_sales ON daily_sales.day = days.day
+          ORDER BY days.day
+        `),
       ]);
 
       res.json({
@@ -241,6 +269,7 @@ export class AdminController {
           topByActivity: topActivityRes.rows,
           premiumSubscribers: premiumSubsRes.rows,
           recentUsers: recentUsersRes.rows,
+          daily: dailyRes.rows,
         },
       });
     } catch (error) {

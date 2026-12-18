@@ -465,7 +465,7 @@ export default function AdminApp() {
             horizontal quando a página está totalmente rolada. */}
         <div className="p-4 pb-24 md:px-6 md:pb-24 md:pt-2">
           <PageTransition pageKey={impersonateUserId ? `user-${impersonateUserId}` : page}>
-            {page === 'dashboard' && <DashboardPage toast={toast} />}
+            {page === 'dashboard' && <DashboardPage toast={toast} onImpersonate={id => { navigate('users'); setImpersonateUserId(id); }} />}
             {page === 'subscriptions' && <SubscriptionsPage toast={toast} />}
             {page === 'reports' && <ReportsPage />}
             {page === 'agent-materials' && <AgentMaterialsPage onPrepareNotification={draft => { setNotificationDraft(draft); navigate('notifications'); }} />}
