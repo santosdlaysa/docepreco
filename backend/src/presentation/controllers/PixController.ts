@@ -966,6 +966,7 @@ export class PixController {
          LEFT JOIN banners b ON b.id = pr.ref_id AND pr.product_type = 'ad_banner'
          WHERE pr.product_type IN ('subscription', 'ad_banner')
          ${status !== 'all' ? 'AND pr.status = $1' : ''}
+         AND (pr.efi_txid IS NULL OR pr.status <> 'pending')
          ORDER BY pr.created_at DESC
          LIMIT 100`,
         status !== 'all' ? [status] : []
@@ -1023,7 +1024,7 @@ export class PixController {
     try {
       // Get the request
       const reqResult = await pool.query(
-        `SELECT user_id, status, plan_tier, amount_cents, product_type, ref_id, coupon_id FROM pix_requests WHERE id = $1 AND efi_cycle IS NULL`,
+        `SELECT user_id, status, plan_tier, amount_cents, product_type, ref_id, coupon_id FROM pix_requests WHERE id = $1 AND efi_cycle IS NULL AND efi_txid IS NULL`,
         [id]
       );
       if (reqResult.rows.length === 0) {
@@ -1163,7 +1164,7 @@ export class PixController {
 
       // Busca a pix_request correspondente
       const reqResult = await pool.query(
-        `SELECT id, user_id, status, plan_tier, amount_cents, product_type, ref_id, coupon_id FROM pix_requests WHERE id = $1 AND efi_cycle IS NULL`,
+        `SELECT id, user_id, status, plan_tier, amount_cents, product_type, ref_id, coupon_id FROM pix_requests WHERE id = $1 AND efi_cycle IS NULL AND efi_txid IS NULL`,
         [pixRequestId]
       );
 
@@ -1392,7 +1393,7 @@ export class PixController {
 
     try {
       const reqResult = await pool.query(
-        `SELECT user_id, status, product_type, ref_id FROM pix_requests WHERE id = $1 AND efi_cycle IS NULL`,
+        `SELECT user_id, status, product_type, ref_id FROM pix_requests WHERE id = $1 AND efi_cycle IS NULL AND efi_txid IS NULL`,
         [id]
       );
       if (reqResult.rows.length === 0) {

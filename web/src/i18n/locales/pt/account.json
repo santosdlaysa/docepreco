@@ -319,6 +319,9 @@
   "announce": {
     "live": "Anúncio no ar! Seu banner já aparece no app 🎉",
     "notConfirmed": "Pagamento não confirmado.",
+    "pixCountdown": "Pix válido por {{countdown}}",
+    "pixExpired": "O prazo deste Pix terminou. Se ainda não pagou, gere um novo Pix.",
+    "newPix": "Voltar e gerar novo Pix",
     "pickImage": "Escolha a arte do seu anúncio.",
     "createError": "Erro ao criar anúncio.",
     "copyError": "Não foi possível copiar.",

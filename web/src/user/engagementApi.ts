@@ -53,6 +53,7 @@ export interface BannerPurchase {
   priceLabel: string;
   mp_qr_code: string | null;
   mp_qr_code_base64: string | null;
+  expiresAt?: string | null;
 }
 
 export interface CheckinStatus {
@@ -102,7 +103,7 @@ export const engagementApi = {
   purchaseBanner: (params: { imageBase64: string; periodDays: number; actionUrl?: string; title?: string }) =>
     req<BannerPurchase>('/banners/purchase', { method: 'POST', body: JSON.stringify(params) }),
   getBannerPurchaseStatus: (pixRequestId: string) =>
-    req<{ status: 'pending' | 'approved' | 'rejected' }>(`/banners/purchase/${pixRequestId}/status`).then(r => r.status),
+    req<{ status: 'pending' | 'approved' | 'rejected' | 'expired' }>(`/banners/purchase/${pixRequestId}/status`).then(r => r.status),
   sendSuggestion: (message: string) =>
     req<unknown>('/auth/suggestion', { method: 'POST', body: JSON.stringify({ message }) }),
   /** Configurações da loja (para o alerta de cadastro incompleto). */

@@ -92,12 +92,12 @@ async function getAccessToken(): Promise<string> {
   return (await accessToken).value;
 }
 
-export async function createEfiPixCharge(txid: string, amountCents: number, expirationSeconds: number) {
+export async function createEfiPixCharge(txid: string, amountCents: number, expirationSeconds: number, description = 'Assinatura DocePreço') {
   return callEfi<EfiCharge>('PUT', `/v2/cob/${txid}`, `Bearer ${await getAccessToken()}`, {
     calendario: { expiracao: expirationSeconds },
     valor: { original: (amountCents / 100).toFixed(2) },
     chave: requiredEnv('EFI_PIX_KEY'),
-    solicitacaoPagador: 'Assinatura DocePreço',
+    solicitacaoPagador: description,
   });
 }
 

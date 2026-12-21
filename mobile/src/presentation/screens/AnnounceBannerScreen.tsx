@@ -46,6 +46,19 @@ export const AnnounceBannerScreen: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [pixRequestId, setPixRequestId] = useState<string | null>(null);
   const [dynamicQr, setDynamicQr] = useState<{ copyPaste: string; base64: string } | null>(null);
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    if (!sent || !expiresAt) return;
+    setNow(Date.now());
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [sent, expiresAt]);
+
+  const remaining = expiresAt ? Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000)) : null;
+  const expired = remaining !== null && remaining <= 0;
+  const countdown = remaining === null ? '' : `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
 
   const selectedPeriod = periods.find(p => p.days === selectedDays) ?? periods[0];
 
@@ -93,6 +106,8 @@ export const AnnounceBannerScreen: React.FC = () => {
         title: title.trim() || undefined,
       });
       setPixRequestId(result.pixRequestId);
+      setExpiresAt(result.expiresAt && Number.isFinite(Date.parse(result.expiresAt)) ? result.expiresAt : null);
+      setNow(Date.now());
       if (result.mp_qr_code && result.mp_qr_code_base64) {
         setDynamicQr({ copyPaste: result.mp_qr_code, base64: result.mp_qr_code_base64 });
       }
@@ -123,7 +138,7 @@ export const AnnounceBannerScreen: React.FC = () => {
           clearInterval(interval);
           showToast('Anúncio no ar! Seu banner já aparece na Home 🎉', 'success');
           navigation.goBack();
-        } else if (status === 'rejected') {
+        } else if (status === 'rejected' || status === 'expired') {
           clearInterval(interval);
           showToast('Pagamento não confirmado', 'error');
           setSent(false);
@@ -242,8 +257,22 @@ export const AnnounceBannerScreen: React.FC = () => {
               Escaneie o QR ou copie o código. Seu anúncio vai ao ar automaticamente após o pagamento.
             </Text>
 
-            {dynamicQr ? (
+            {expired ? (
               <>
+                <Text style={styles.waitingSubtitle}>O prazo deste Pix terminou. Se ainda não pagou, gere um novo Pix.</Text>
+                <TouchableOpacity style={styles.cta} onPress={() => {
+                  setSent(false);
+                  setPixRequestId(null);
+                  setDynamicQr(null);
+                  setExpiresAt(null);
+                  setCopied(false);
+                }}>
+                  <Text style={styles.ctaText}>Voltar e gerar novo Pix</Text>
+                </TouchableOpacity>
+              </>
+            ) : dynamicQr ? (
+              <>
+                {remaining !== null && <Text style={styles.countdown}>Pix válido por {countdown}</Text>}
                 <View style={styles.qrContainer}>
                   <View style={styles.qrBorder}>
                     <Image
@@ -378,6 +407,7 @@ const styles = StyleSheet.create({
 
   waitingContainer: { alignItems: 'center', paddingTop: 20 },
   waitingTitle: { ...typography.h2, color: colors.text, textAlign: 'center', marginBottom: 8 },
+  countdown: { ...typography.h3, color: colors.primary, fontVariant: ['tabular-nums'], marginBottom: 12 },
   waitingSubtitle: { ...typography.body, color: colors.textSecondary, textAlign: 'center', paddingHorizontal: 10, marginBottom: 24 },
   qrContainer: { alignItems: 'center', marginBottom: 16 },
   qrBorder: {

@@ -24,6 +24,19 @@ export function AnnounceBannerPage({ toast, onDone }: { toast: ToastFn; onDone: 
   const [sending, setSending] = useState(false);
   const [purchase, setPurchase] = useState<BannerPurchase | null>(null);
   const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(Date.now);
+
+  const expiry = purchase?.expiresAt ? Date.parse(purchase.expiresAt) : NaN;
+  const remaining = Number.isFinite(expiry) ? Math.max(0, Math.ceil((expiry - now) / 1000)) : null;
+  const expired = remaining !== null && remaining <= 0;
+  const countdown = remaining === null ? '' : `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+
+  useEffect(() => {
+    if (!Number.isFinite(expiry)) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [expiry]);
 
   useEffect(() => {
     engagementApi.getAdBannerConfig().then(cfg => {
@@ -46,7 +59,7 @@ export function AnnounceBannerPage({ toast, onDone }: { toast: ToastFn; onDone: 
           clearInterval(id);
           toast.success(t('announce.live'));
           onDone();
-        } else if (status === 'rejected') {
+        } else if (status === 'rejected' || status === 'expired') {
           clearInterval(id);
           toast.error(t('announce.notConfirmed'));
           setPurchase(null);
@@ -70,12 +83,14 @@ export function AnnounceBannerPage({ toast, onDone }: { toast: ToastFn; onDone: 
     if (!selected) return;
     setSending(true);
     try {
-      setPurchase(await engagementApi.purchaseBanner({
+      const result = await engagementApi.purchaseBanner({
         imageBase64: image,
         periodDays: selected.days,
         actionUrl: actionUrl.trim() || undefined,
         title: title.trim() || undefined,
-      }));
+      });
+      setNow(Date.now());
+      setPurchase(result);
     } catch (err) {
       toast.error((err as Error).message || t('announce.createError'));
     } finally {
@@ -107,6 +122,13 @@ export function AnnounceBannerPage({ toast, onDone }: { toast: ToastFn; onDone: 
       ) : purchase ? (
         <div className={`${card} text-center space-y-3`}>
           <p className="font-semibold text-gray-900 dark:text-white">{t('announce.payToPublish', { price: purchase.priceLabel })}</p>
+          {expired ? (
+            <>
+              <p className="text-sm text-gray-600 dark:text-gray-300">{t('announce.pixExpired')}</p>
+              <button onClick={() => { setPurchase(null); setCopied(false); }} className="rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white">{t('announce.newPix')}</button>
+            </>
+          ) : <>
+          {remaining !== null && <p className="font-semibold tabular-nums text-primary-600">{t('announce.pixCountdown', { countdown })}</p>}
           {purchase.mp_qr_code_base64 && (
             <img src={`data:image/png;base64,${purchase.mp_qr_code_base64}`} alt={t('announce.qrAlt')} className="w-44 h-44 mx-auto rounded-lg border border-gray-200 dark:border-gray-700" />
           )}
@@ -119,6 +141,7 @@ export function AnnounceBannerPage({ toast, onDone }: { toast: ToastFn; onDone: 
           <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center justify-center gap-1.5">
             <Loader2 size={13} className="animate-spin" /> {t('announce.waiting')}
           </p>
+          </>}
         </div>
       ) : (
         <div className={`${card} space-y-4`}>

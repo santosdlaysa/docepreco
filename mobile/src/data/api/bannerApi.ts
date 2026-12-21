@@ -45,6 +45,7 @@ export interface BannerPurchase {
   priceLabel: string;
   mp_qr_code: string | null;
   mp_qr_code_base64: string | null;
+  expiresAt?: string | null;
 }
 
 export const bannerApi = {
@@ -79,7 +80,7 @@ export const bannerApi = {
   },
 
   /** Consulta o status do pagamento de um anúncio. */
-  getPurchaseStatus: async (pixRequestId: string): Promise<'pending' | 'approved' | 'rejected'> => {
+  getPurchaseStatus: async (pixRequestId: string): Promise<'pending' | 'approved' | 'rejected' | 'expired'> => {
     const response = await apiClient.get(`/banners/purchase/${pixRequestId}/status`);
     return response.data.data.status;
   },

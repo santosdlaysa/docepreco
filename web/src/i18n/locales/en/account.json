@@ -319,6 +319,9 @@
   "announce": {
     "live": "Your ad is live! Your banner now shows in the app 🎉",
     "notConfirmed": "Payment not confirmed.",
+    "pixCountdown": "Pix valid for {{countdown}}",
+    "pixExpired": "This Pix has expired. If you have not paid, generate a new Pix.",
+    "newPix": "Go back and generate a new Pix",
     "pickImage": "Choose the artwork for your ad.",
     "createError": "Error creating the ad.",
     "copyError": "Couldn't copy.",

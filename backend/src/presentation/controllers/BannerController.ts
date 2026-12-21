@@ -1,10 +1,11 @@
 import { Request, Response } from 'express';
+import { randomUUID } from 'node:crypto';
 import { PostgresBannerRepository } from '../../infrastructure/repositories/PostgresBannerRepository';
 import { PostgresUserRepository } from '../../infrastructure/repositories/PostgresUserRepository';
 import { pool } from '../../infrastructure/database/connection';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { getAdBannerConfig } from './adBannerDefaults';
-import { createMpPixPayment } from '../../infrastructure/services/mercadoPagoService';
+import { AD_BANNER_PIX_EXPIRATION_SECONDS, issueEfiAdBannerPix, reconcileEfiAdBannerPix } from '../../infrastructure/services/efiAdBannerPix';
 import { notifyPixRequest } from '../../infrastructure/services/telegramService';
 
 const repo = new PostgresBannerRepository();
@@ -76,7 +77,7 @@ export class BannerController {
 
   /**
    * Confeitaria compra um espaço no carrossel (mobile, autenticado).
-   * Cria o banner inativo + uma pix_request 'ad_banner' e devolve o QR do Mercado Pago.
+   * Cria o banner inativo e a cobrança Pix da Efí, válida por 30 minutos.
    * POST /banners/purchase
    * Body: { imageBase64, periodDays, actionUrl?, title?, message? }
    */
@@ -123,31 +124,20 @@ export class BannerController {
         durationDays: period.days,
       });
 
-      const prResult = await pool.query(
-        `INSERT INTO pix_requests (user_id, plan_label, plan_tier, amount_cents, product_type, ref_id)
-         VALUES ($1, $2, 'premium', $3, 'ad_banner', $4)
-         RETURNING id`,
-        [userId, `Anúncio ${period.days} dias`, period.amountCents, banner.id]
+      const pixRequestId = randomUUID();
+      await pool.query(
+        `INSERT INTO pix_requests (id, user_id, plan_label, plan_tier, amount_cents, product_type, ref_id, efi_txid, expires_at)
+         VALUES ($1, $2, $3, 'premium', $4, 'ad_banner', $5, $6, NOW() + $7 * INTERVAL '1 second')`,
+        [pixRequestId, userId, `Anúncio ${period.days} dias`, period.amountCents, banner.id,
+          pixRequestId.replace(/-/g, ''), AD_BANNER_PIX_EXPIRATION_SECONDS],
       );
-      const pixRequestId: string = prResult.rows[0].id;
-
-      let mpQrCode: string | null = null;
-      let mpQrCodeBase64: string | null = null;
+      let pix: Awaited<ReturnType<typeof issueEfiAdBannerPix>>;
       try {
-        const mp = await createMpPixPayment({
-          amountCents: period.amountCents,
-          description: `DocePreço Anúncio ${period.days} dias`,
-          payerEmail: user?.email ?? 'cliente@docepreco.com',
-          externalReference: pixRequestId,
-        });
-        mpQrCode = mp.qrCode;
-        mpQrCodeBase64 = mp.qrCodeBase64;
-        await pool.query(
-          `UPDATE pix_requests SET mp_payment_id = $1, mp_qr_code = $2, mp_qr_code_base64 = $3 WHERE id = $4`,
-          [mp.paymentId, mpQrCode, mpQrCodeBase64, pixRequestId]
-        );
-      } catch (mpErr) {
-        console.error('[Banner] Erro ao gerar QR no Mercado Pago:', mpErr);
+        pix = await issueEfiAdBannerPix(pixRequestId, period.amountCents);
+      } catch (error) {
+        console.error('[Banner] Erro ao gerar Pix na Efí:', error);
+        res.status(503).json({ success: false, error: 'Não foi possível gerar o Pix agora. Tente novamente.' });
+        return;
       }
 
       notifyPixRequest(
@@ -164,8 +154,9 @@ export class BannerController {
           bannerId: banner.id,
           amountCents: period.amountCents,
           priceLabel: period.priceLabel,
-          mp_qr_code: mpQrCode,
-          mp_qr_code_base64: mpQrCodeBase64,
+          mp_qr_code: pix.copyPaste,
+          mp_qr_code_base64: pix.qrBase64,
+          expiresAt: pix.expiresAt,
         },
       });
     } catch (error) {
@@ -184,11 +175,17 @@ export class BannerController {
     }
     try {
       const result = await pool.query(
-        `SELECT status FROM pix_requests WHERE id = $1 AND user_id = $2 AND product_type = 'ad_banner' LIMIT 1`,
+        `SELECT status, efi_txid FROM pix_requests WHERE id = $1 AND user_id = $2 AND product_type = 'ad_banner' LIMIT 1`,
         [id, userId]
       );
       if (result.rows.length === 0) {
         res.status(404).json({ success: false, error: 'Pedido não encontrado' });
+        return;
+      }
+      if (result.rows[0].efi_txid && result.rows[0].status === 'pending') {
+        await reconcileEfiAdBannerPix(id);
+        const refreshed = await pool.query('SELECT status FROM pix_requests WHERE id = $1 AND user_id = $2', [id, userId]);
+        res.json({ success: true, data: { status: refreshed.rows[0]?.status } });
         return;
       }
       res.json({ success: true, data: { status: result.rows[0].status } });
