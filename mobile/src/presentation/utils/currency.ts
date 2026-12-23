@@ -26,9 +26,12 @@ export const formatCurrencyUnit = (value: number, currency: Currency = 'BRL'): s
   const maxUnitDecimals = 8;
   const smallestDisplayedUnit = 10 ** -maxUnitDecimals;
   const belowDisplayPrecision = isSmall && magnitude < smallestDisplayedUnit;
+  // Abaixo de 1 (ex.: R$ 0,04425/g) duas casas escondem mudanças reais de
+  // preço — 4 kg a R$ 150 ou a R$ 177 apareceriam iguais como R$ 0,04.
+  const isFraction = magnitude >= 0.01 && magnitude < 1;
   const fractionDigits = isSmall
     ? Math.min(maxUnitDecimals, Math.max(4, Math.ceil(-Math.log10(magnitude)) + 1))
-    : 2;
+    : isFraction ? 4 : 2;
   const info = CURRENCY_INFO[currency];
   const displayedValue = belowDisplayPrecision
     ? Math.sign(numericValue) * smallestDisplayedUnit

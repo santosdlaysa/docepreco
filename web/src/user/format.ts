@@ -40,14 +40,18 @@ export function formatBRL(value: number): string {
 
 export function formatBRLUnit(value: number): string {
   const numericValue = Number.isFinite(value) ? value : 0;
-  const fractionDigits = numericValue > 0 && numericValue < 0.01 ? 4 : 2;
+  const magnitude = Math.abs(numericValue);
+  // Custos unitários abaixo de 1 (ex.: R$ 0,04425/g) precisam de mais casas:
+  // com duas, 4 kg a R$ 150 ou a R$ 177 apareceriam iguais como R$ 0,04.
+  const minimumFractionDigits = magnitude > 0 && magnitude < 0.01 ? 4 : 2;
+  const maximumFractionDigits = magnitude > 0 && magnitude < 1 ? 4 : 2;
   const c = currentCurrency;
 
   return new Intl.NumberFormat(CURRENCIES[c].locale, {
     style: 'currency',
     currency: c,
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
+    minimumFractionDigits,
+    maximumFractionDigits,
   }).format(numericValue);
 }
 
