@@ -174,6 +174,9 @@ CREATE TABLE IF NOT EXISTS assistant_usage_events (
 );
 CREATE INDEX IF NOT EXISTS assistant_usage_events_created_at_idx ON assistant_usage_events (created_at);
 CREATE INDEX IF NOT EXISTS assistant_usage_events_user_id_idx ON assistant_usage_events (user_id);
+-- Existing events keep NULL text: their questions and replies were not stored.
+ALTER TABLE assistant_usage_events ADD COLUMN IF NOT EXISTS question TEXT;
+ALTER TABLE assistant_usage_events ADD COLUMN IF NOT EXISTS reply TEXT;
 
 -- Cache de geolocalização de IP (área de Segurança). Preenchido sob demanda via
 -- ip-api.com; ver infrastructure/services/geoService.ts. fetched_at controla o TTL.

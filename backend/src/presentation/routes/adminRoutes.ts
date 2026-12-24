@@ -8,7 +8,7 @@ import { buildAdminRegistrationSubscriptionReport } from '../../infrastructure/s
 import { pool } from '../../infrastructure/database/connection';
 import { getFreeRecipeLimit } from '../../domain/services/premium';
 import { opportunitiesSql, conversionFunnelSql } from '../../infrastructure/services/conversionService';
-import { getAssistantUsage } from '../../infrastructure/services/assistantUsageService';
+import { getAssistantQuestions, getAssistantUsage } from '../../infrastructure/services/assistantUsageService';
 
 const router = Router();
 const controller = new AdminController();
@@ -43,6 +43,21 @@ router.get('/reports/registrations-subscriptions', async (_req, res) => {
   }
 });
 router.get('/business-metrics', (req, res) => controller.getBusinessMetrics(req, res));
+router.get('/assistant-questions', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const days = req.query.days === undefined ? 30 : Number(req.query.days);
+  const page = req.query.page === undefined ? 1 : Number(req.query.page);
+  if (![7, 30, 90].includes(days) || !Number.isSafeInteger(page) || page < 1 || page > 10000) {
+    res.status(400).json({ success: false, error: 'Período ou página inválidos.' });
+    return;
+  }
+  try {
+    res.json({ success: true, data: await getAssistantQuestions(days, page) });
+  } catch (error) {
+    console.error('[Admin] Assistant questions:', error);
+    res.status(500).json({ success: false, error: 'Não foi possível carregar as perguntas do assistente.' });
+  }
+});
 router.get('/assistant-usage', async (req, res) => {
   const days = Number(req.query.days);
   const period = [7, 30, 90].includes(days) ? days : 30;

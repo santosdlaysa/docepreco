@@ -80,6 +80,7 @@ const APP_SCREENS: { value: string; label: string }[] = [
   { value: 'app://Clients', label: 'Clientes' },
   { value: 'app://Reports', label: 'Relatórios' },
   { value: 'app://Finance', label: 'Financeiro (Master)' },
+  { value: 'app://FinancialAssistant', label: 'Assistente com IA' },
   { value: 'app://Stock', label: 'Estoque (Master)' },
   { value: 'app://SalesTips', label: 'Dicas de vendas (Master)' },
   { value: 'app://Production', label: 'Produção' },

@@ -46,7 +46,8 @@ router.post('/', limiter, async (req: AuthRequest, res) => {
       ]);
     }
     if (body?.success && typeof body.data?.reply === 'string' && !req.impersonated) {
-      void recordAssistantUsage(req.userId!, 'question', assistantPlatform(req.body?.platform ?? (req.headers.origin ? 'web' : 'mobile')))
+      void recordAssistantUsage(req.userId!, 'question', assistantPlatform(req.body?.platform ?? (req.headers.origin ? 'web' : 'mobile')),
+        { question: message, reply: body.data.reply })
         .catch(error => console.error('[Assistant] Question metric:', error));
     }
     return sendJson(body);
