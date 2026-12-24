@@ -4,6 +4,11 @@ import { PostgresRecipeRepository } from '../../infrastructure/repositories/Post
 import { PostgresIngredientRepository } from '../../infrastructure/repositories/PostgresIngredientRepository';
 import { getInactiveRecipeIds } from '../../domain/services/recipeAccess';
 import router from './financialAssistantRoutes';
+import { recordAssistantUsage } from '../../infrastructure/services/assistantUsageService';
+jest.mock('../../infrastructure/services/assistantUsageService', () => ({
+  ...jest.requireActual('../../infrastructure/services/assistantUsageService'),
+  recordAssistantUsage: jest.fn().mockResolvedValue(undefined),
+}));
 
 jest.mock('../../infrastructure/repositories/PostgresRecipeRepository', () => ({
   PostgresRecipeRepository: jest.fn().mockImplementation(() => ({ findAll: jest.fn() })),
@@ -19,6 +24,7 @@ app.use((req, _res, next) => { (req as any).userId = 'test-user'; next(); });
 app.use(router);
 const originalKey = process.env.OPENAI_API_KEY;
 beforeEach(() => {
+  (recordAssistantUsage as jest.Mock).mockClear();
   delete process.env.OPENAI_API_KEY;
   (getInactiveRecipeIds as jest.Mock).mockResolvedValue(new Set());
   (PostgresRecipeRepository as jest.Mock).mock.results[0].value.findAll.mockResolvedValue([]);
@@ -103,4 +109,42 @@ test('prepara ingredientes e continua rascunho sem executar gravações', async 
     expect(JSON.parse(payload.input).previousDraft.purchases).toHaveLength(2);
     expect(fetchMock.mock.calls.every(call => call[0] === 'https://api.openai.com/v1/responses')).toBe(true);
   } finally { fetchMock.mockRestore(); delete process.env.OPENAI_API_KEY; }
+});
+
+test('records the exact successful question and reply for the admin history', async () => {
+  const response = await request(app).post('/').send({ message: ' Como cadastrar receitas? ', platform: 'web' });
+  expect(response.status).toBe(200);
+  expect(recordAssistantUsage).toHaveBeenCalledWith('test-user', 'question', 'web',
+    { question: 'Como cadastrar receitas?', reply: response.body.data.reply });
+});
+
+test('does not record invalid questions', async () => {
+  const response = await request(app).post('/').send({ message: '' });
+  expect(response.status).toBe(400);
+  expect(recordAssistantUsage).not.toHaveBeenCalled();
+});
+
+test('does not record admin impersonation in the user history', async () => {
+  const impersonated = express();
+  impersonated.use(express.json());
+  impersonated.use((req, _res, next) => {
+    (req as any).userId = 'test-user';
+    (req as any).impersonated = true;
+    next();
+  });
+  impersonated.use(router);
+  const response = await request(impersonated).post('/').send({ message: 'Como cadastrar receitas?' });
+  expect(response.status).toBe(200);
+  expect(recordAssistantUsage).not.toHaveBeenCalled();
+});
+
+test('a recording failure does not prevent the assistant from replying', async () => {
+  (recordAssistantUsage as jest.Mock).mockRejectedValueOnce(new Error('database offline'));
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const response = await request(app).post('/').send({ message: 'Como cadastrar receitas?' });
+    expect(response.status).toBe(200);
+    expect(response.body.data.reply).toBeTruthy();
+    expect(log).toHaveBeenCalledWith('[Assistant] Question metric:', expect.any(Error));
+  } finally { log.mockRestore(); }
 });

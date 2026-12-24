@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AssistantQuestionsHistory } from '../components/AssistantQuestionsHistory';
 import { api, type AssistantUsage } from '../lib/api';
 
 export function AssistantUsagePage() {
@@ -47,6 +48,7 @@ export function AssistantUsagePage() {
     <p className="rounded-xl bg-blue-50 p-4 text-sm text-blue-900 dark:bg-blue-950 dark:text-blue-100">
       A contagem começa quando o registro desta função entra em produção. Os dias seguem o horário de Manaus. Pessoas que usaram no celular e na web podem aparecer nas duas plataformas.
     </p>
+    <AssistantQuestionsHistory key={days + ':' + reload} days={days} reload={reload} />
     {loading && <p role="status">Carregando dados...</p>}
     {error && <p role="alert" className="text-red-600">{error}</p>}
     {data && !loading && <>

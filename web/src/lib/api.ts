@@ -524,6 +524,16 @@ export interface OnlineUsersSnapshot {
   users: Array<{ id: string; companyName: string; email: string; lastSignalAt: string }>;
 }
 
+export interface AssistantQuestions {
+  page: number;
+  limit: number;
+  hasMore: boolean;
+  items: Array<{
+    id: string; created_at: string; platform: 'mobile' | 'web';
+    company_name: string; email: string; question: string | null; reply: string | null;
+  }>;
+}
+
 export interface AssistantUsage {
   days: number;
   totals: { visitors: number; users: number; opens: number; questions: number; mobile_users: number; web_users: number };
@@ -546,6 +556,7 @@ export const api = {
   getStats: () => req<Stats>('/admin/stats'),
   getOnlineUsers: () => req<OnlineUsersSnapshot>('/admin/online-users', { cache: 'no-store' }),
   getAssistantUsage: (days: 7 | 30 | 90) => req<AssistantUsage>('/admin/assistant-usage?days=' + days, { cache: 'no-store' }),
+  getAssistantQuestions: (days: 7 | 30 | 90, page: number) => req<AssistantQuestions>(`/admin/assistant-questions?days=${days}&page=${page}`, { cache: 'no-store' }),
 
   getSubscriptionDashboard: () => req<SubscriptionDashboard>('/admin/subscriptions'),
   downloadRegistrationSubscriptionReport: async () => {
