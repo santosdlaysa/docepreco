@@ -431,7 +431,22 @@ export const ProfileScreen: React.FC = () => {
           {/* ── Ajuda ── */}
           <Text style={st.secLabel}>Ajuda</Text>
           <View style={st.gcard}>
-            <TouchableOpacity style={st.grow} onPress={() => navigation.navigate('SupportChat')} activeOpacity={0.7}>
+            <TouchableOpacity
+              style={st.grow}
+              onPress={() => navigation.navigate('BeginnerGuide')}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Primeiros passos"
+              accessibilityHint="Abre o guia para cadastrar ingredientes e precificar receitas"
+            >
+              <View style={[st.gi, { backgroundColor: colors.pinkBg2 }]}><Ionicons name="school-outline" size={18} color={PINK} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={st.growB}>Primeiros passos</Text>
+                <Text style={st.growS}>Reveja o guia sempre que precisar</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={INK3} />
+            </TouchableOpacity>
+            <TouchableOpacity style={[st.grow, { borderTopWidth: 1, borderTopColor: LINE }]} onPress={() => navigation.navigate('SupportChat')} activeOpacity={0.7}>
               <View style={[st.gi, { backgroundColor: colors.blueBg }]}><Ionicons name="chatbubbles-outline" size={18} color={colors.blue} /></View>
               <View style={{ flex: 1 }}><Text style={st.growB}>Chat de suporte</Text></View>
               <Ionicons name="chevron-forward" size={16} color={INK3} />
