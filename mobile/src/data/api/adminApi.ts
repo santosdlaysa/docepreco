@@ -1,3 +1,4 @@
+import { parseAdminPixRequests } from './adminPixData';
 import axios from 'axios';
 import { tokenStorage } from '../storage/tokenStorage';
 
@@ -462,7 +463,7 @@ export const adminApi = {
 
   async listPixRequests(): Promise<PixRequest[]> {
     const { data } = await adminClient.get('/admin/pix-requests', { params: { status: 'all' } });
-    return data.data ?? [];
+    return parseAdminPixRequests(data?.data);
   },
 
   async approvePixRequest(id: string): Promise<void> {
