@@ -1,6 +1,7 @@
 import { pool } from '../database/connection';
 import { Ingredient, CreateIngredientDTO } from '../../domain/entities/Ingredient';
 import { IIngredientRepository } from '../../domain/repositories/IIngredientRepository';
+import { canCreateMore, FREE_LIMITS, IngredientLimitError } from '../../domain/services/premium';
 
 export class PostgresIngredientRepository implements IIngredientRepository {
   async findAll(userId: string): Promise<Ingredient[]> {
@@ -41,12 +42,29 @@ export class PostgresIngredientRepository implements IIngredientRepository {
   }
 
   async create(data: CreateIngredientDTO, userId: string): Promise<Ingredient> {
-    const result = await pool.query(
-      `INSERT INTO ingredients (user_id, name, purchase_quantity, purchase_price, unit, purchase_unit_label, purchase_unit_weight)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [userId, data.name, data.purchaseQuantity, data.purchasePrice, data.unit, data.purchaseUnitLabel ?? null, data.purchaseUnitWeight ?? null]
-    );
-    return this.mapRow(result.rows[0]);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      // Serializa cadastros simultâneos da mesma conta até o commit.
+      const user = await client.query('SELECT is_premium, premium_until FROM users WHERE id = $1 FOR UPDATE', [userId]);
+      if (!user.rows[0]) throw new Error('Usuário não encontrado');
+      const count = await client.query('SELECT COUNT(*)::int AS count FROM ingredients WHERE user_id = $1', [userId]);
+      const current = Number(count.rows[0].count);
+      const entitlement = { isPremium: user.rows[0].is_premium, premiumUntil: user.rows[0].premium_until };
+      if (!canCreateMore(entitlement, 'ingredients', current)) throw new IngredientLimitError(current);
+      const result = await client.query(
+        `INSERT INTO ingredients (user_id, name, purchase_quantity, purchase_price, unit, purchase_unit_label, purchase_unit_weight)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+        [userId, data.name, data.purchaseQuantity, data.purchasePrice, data.unit, data.purchaseUnitLabel ?? null, data.purchaseUnitWeight ?? null]
+      );
+      await client.query('COMMIT');
+      return this.mapRow(result.rows[0]);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async update(id: string, data: Partial<CreateIngredientDTO>, userId: string): Promise<Ingredient | null> {

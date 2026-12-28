@@ -5,6 +5,7 @@ import { UpdateIngredientUseCase } from '../../application/use-cases/ingredient/
 import { DeleteIngredientUseCase } from '../../application/use-cases/ingredient/DeleteIngredientUseCase';
 import { PostgresIngredientRepository } from '../../infrastructure/repositories/PostgresIngredientRepository';
 import { AuthRequest } from '../middleware/authMiddleware';
+import { FREE_LIMITS, IngredientLimitError } from '../../domain/services/premium';
 
 const ingredientRepo = new PostgresIngredientRepository();
 
@@ -38,6 +39,10 @@ export class IngredientController {
       const ingredient = await useCase.execute(req.body, req.userId!);
       res.status(201).json({ success: true, data: ingredient });
     } catch (error) {
+      if (error instanceof IngredientLimitError) {
+        res.status(403).json({ success: false, error: error.message, code: error.code, limit: FREE_LIMITS.ingredients, current: error.current });
+        return;
+      }
       if (error instanceof Error) {
         const status = error.message.includes('already exists') ? 409 : 400;
         res.status(status).json({ success: false, error: error.message });

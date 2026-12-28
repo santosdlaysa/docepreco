@@ -6,6 +6,7 @@ const TIER_RANK: Record<PlanTier, number> = { free: 0, premium: 1, master: 2 };
 export const FREE_LIMITS = {
   recipes: 3,
   sales: 20,
+  ingredients: 5,
 } as const;
 
 export type LimitedFeature = keyof typeof FREE_LIMITS;
@@ -103,7 +104,15 @@ export function canCreateMore(
 export const PREMIUM_ERROR_CODES = {
   recipes: 'RECIPE_LIMIT',
   sales: 'SALE_LIMIT',
+  ingredients: 'INGREDIENT_LIMIT',
 } as const;
+
+export class IngredientLimitError extends Error {
+  readonly code = PREMIUM_ERROR_CODES.ingredients;
+  constructor(readonly current: number) {
+    super(`Você atingiu o limite de ${FREE_LIMITS.ingredients} ingredientes do plano gratuito. Assine o Premium para cadastrar mais.`);
+  }
+}
 
 /** Permanent purchased capacity remains available after subscription expiry. */
 export async function getUserRecipeLimit(userId: string): Promise<number> {
